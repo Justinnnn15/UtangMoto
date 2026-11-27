@@ -1,9 +1,11 @@
 // Screen.tsx — the wrapper every screen uses.
-// It keeps content out of the gesture bar and screen edges (safe areas)
-// and gives every screen the same background and padding.
+// It keeps content out of the gesture bar and screen edges (safe areas),
+// gives every screen the same background and padding, and on scrolling
+// screens (forms) moves the content up when the keyboard opens.
 
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '@/lib/theme';
@@ -16,17 +18,28 @@ type Props = {
 };
 
 export default function Screen({ children, scroll = false }: Props) {
+  // KeyboardAvoidingView measures from the top of the screen, but our
+  // content starts below the header, so it needs the header's height.
+  const headerHeight = useHeaderHeight();
+
   return (
     // The header at the top already sits below the status bar, so this view
     // only protects the bottom (gesture bar) and the sides (landscape notch).
     <SafeAreaView style={styles.safeArea} edges={['bottom', 'left', 'right']}>
       {scroll ? (
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
+        <KeyboardAvoidingView
+          style={styles.fill}
+          behavior="padding"
+          keyboardVerticalOffset={headerHeight}
         >
-          {children}
-        </ScrollView>
+          <ScrollView
+            contentContainerStyle={styles.content}
+            // Lets a tap on a button work even while the keyboard is open.
+            keyboardShouldPersistTaps="handled"
+          >
+            {children}
+          </ScrollView>
+        </KeyboardAvoidingView>
       ) : (
         <View style={[styles.content, styles.fill]}>{children}</View>
       )}

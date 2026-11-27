@@ -40,3 +40,11 @@ export const radius = {
   md: 10,
   round: 999, // fully round, e.g. the floating + button
 };
+
+// Header look shared by every Stack navigator (app/_layout.tsx and
+// app/customers/_layout.tsx), so all screens look the same.
+export const headerOptions = {
+  headerStyle: { backgroundColor: colors.primary },
+  headerTintColor: colors.onPrimary,
+  contentStyle: { backgroundColor: colors.background },
+};
