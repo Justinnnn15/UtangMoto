@@ -22,6 +22,7 @@ import { formatDate, parseISODate, todayISO } from '@/lib/dates';
 import { deleteFile, saveSignature } from '@/lib/files';
 import { formatPeso } from '@/lib/money';
 import { colors, fontSize, radius, spacing } from '@/lib/theme';
+import { useUnsavedChangesWarning } from '@/lib/useUnsavedChangesWarning';
 import { validatePaymentForm } from '@/lib/validation';
 
 export default function RecordPaymentScreen() {
@@ -45,6 +46,15 @@ export default function RecordPaymentScreen() {
       .then(setCustomer)
       .catch(() => setCustomer(null));
   }, [db, customerId]);
+
+  // Anything typed or changed? Then going back asks before discarding.
+  // (Hooks must run before the early "return"s below, so this sits here.)
+  const hasUnsavedChanges = amountText.trim() !== '' || note.trim() !== '' || date !== todayISO();
+  const leaveWithoutWarning = useUnsavedChangesWarning(
+    hasUnsavedChanges,
+    'Discard this payment?',
+    'The payment you entered has not been saved. If you leave now, it will be lost.',
+  );
 
   if (customer === undefined) {
     return (
@@ -101,6 +111,7 @@ export default function RecordPaymentScreen() {
       deleteFile(signaturePath);
       throw error; // SignaturePad shows the message in red
     }
+    leaveWithoutWarning(); // saved, so no "discard?" warning
     router.back(); // to the profile, which reloads with the new balance
   }
 

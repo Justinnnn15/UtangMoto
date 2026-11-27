@@ -20,6 +20,7 @@ import { insertCorrection } from '@/db/corrections';
 import { getCustomerSummary, type CustomerSummary } from '@/db/customers';
 import { formatPeso } from '@/lib/money';
 import { colors, fontSize, radius, spacing } from '@/lib/theme';
+import { useUnsavedChangesWarning } from '@/lib/useUnsavedChangesWarning';
 import { validateCorrectionForm, type CorrectionDirection } from '@/lib/validation';
 
 export default function AddCorrectionScreen() {
@@ -42,6 +43,15 @@ export default function AddCorrectionScreen() {
       .then(setCustomer)
       .catch(() => setCustomer(null));
   }, [db, customerId]);
+
+  // Anything typed or chosen? Then going back asks before discarding.
+  // (Hooks must run before the early "return"s below, so this sits here.)
+  const hasUnsavedChanges = direction !== null || amountText.trim() !== '' || reason.trim() !== '';
+  const leaveWithoutWarning = useUnsavedChangesWarning(
+    hasUnsavedChanges,
+    'Discard this correction?',
+    'The correction you entered has not been saved. If you leave now, it will be lost.',
+  );
 
   if (customer === undefined) {
     return (
@@ -78,6 +88,7 @@ export default function AddCorrectionScreen() {
     setPendingCents(null);
     try {
       await insertCorrection(db, { customerId, amountCents, reason });
+      leaveWithoutWarning(); // saved, so no "discard?" warning
       router.back(); // to the profile, which shows the correction in the log
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'Could not save the correction.');

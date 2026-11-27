@@ -1,6 +1,7 @@
-// Customers (Home) screen (brief screen 3): every customer as a card, a
-// floating + button to add one, and a message when there are none yet.
-// Search, sort and the "Overdue" tag come in milestone 8.
+// Customers (Home) screen (brief screen 3): every customer as a card (with
+// a red "Overdue" tag when late), search by name, sort by name / biggest
+// balance / overdue first, a floating + button to add a customer, and a
+// message when there is nothing to show.
 
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -15,10 +16,13 @@ import {
   View,
 } from 'react-native';
 
+import ChoiceButtons from '@/components/ChoiceButtons';
 import CustomerCard from '@/components/CustomerCard';
 import EmptyState from '@/components/EmptyState';
+import FormField from '@/components/FormField';
 import Screen from '@/components/Screen';
 import { listCustomerSummaries, type CustomerSummary } from '@/db/customers';
+import { filterAndSortCustomers, SORT_OPTIONS, type CustomerSort } from '@/lib/customerList';
 import { colors, fontSize, MIN_TAP_SIZE, radius, spacing } from '@/lib/theme';
 
 // Screens at least this wide (in dp) show the list in two columns.
@@ -30,6 +34,8 @@ export default function CustomersScreen() {
   const db = useSQLiteContext();
   const [customers, setCustomers] = useState<CustomerSummary[] | null>(null); // null = loading
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<CustomerSort>('name');
 
   const { width } = useWindowDimensions();
   const columns = width >= WIDE_SCREEN ? 2 : 1;
@@ -57,6 +63,34 @@ export default function CustomersScreen() {
     }, [db]),
   );
 
+  // What the list shows: only names matching the search, in the chosen order.
+  const shown = customers ? filterAndSortCustomers(customers, search, sort) : [];
+
+  // Search and sort sit at the top of the list and scroll with it, so the
+  // cards get the most room on small or sideways screens.
+  const listHeader = (
+    <View style={styles.listHeader}>
+      <FormField
+        label="Search by name"
+        value={search}
+        onChangeText={setSearch}
+        placeholder="Type a name"
+        autoCorrect={false}
+        autoCapitalize="none"
+        returnKeyType="search"
+      />
+      <ChoiceButtons label="Sort by" options={SORT_OPTIONS} value={sort} onChange={setSort} />
+    </View>
+  );
+
+  // Two different empty messages: no customers at all, or none match.
+  const emptyMessage =
+    customers && customers.length > 0 ? (
+      <EmptyState title="No matching customers" message={`No customer name contains "${search.trim()}".`} />
+    ) : (
+      <EmptyState title="No customers yet" message="Tap the + button to add your first customer." />
+    );
+
   return (
     <Screen>
       <Stack.Screen
@@ -81,7 +115,10 @@ export default function CustomersScreen() {
         <ActivityIndicator size="large" color={colors.primary} style={styles.loading} />
       ) : (
         <FlatList
-          data={customers}
+          data={shown}
+          ListHeaderComponent={listHeader}
+          // Lets a tap on a card work while the search keyboard is open.
+          keyboardShouldPersistTaps="handled"
           // FlatList can't change its number of columns while showing, so
           // a new key makes it start fresh when the phone is rotated.
           key={columns}
@@ -98,12 +135,7 @@ export default function CustomersScreen() {
               />
             </View>
           )}
-          ListEmptyComponent={
-            <EmptyState
-              title="No customers yet"
-              message="Tap the + button to add your first customer."
-            />
-          }
+          ListEmptyComponent={emptyMessage}
           // flexGrow lets the empty message sit in the middle of the screen.
           // The bottom space keeps the last card clear of the + button.
           contentContainerStyle={styles.listContent}
@@ -140,6 +172,11 @@ const styles = StyleSheet.create({
   error: {
     color: colors.danger,
     fontSize: fontSize.body,
+  },
+  listHeader: {
+    gap: spacing.md,
+    paddingHorizontal: spacing.xs,
+    paddingBottom: spacing.sm,
   },
   loading: {
     flex: 1,
