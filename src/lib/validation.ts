@@ -236,6 +236,31 @@ export function validateChangePassword(
   return errors;
 }
 
+// --- Forgot password (recovery code) ---
+
+export type RecoveryResetInput = {
+  recoveryCode: string;
+  newPassword: string;
+  confirmPassword: string;
+};
+
+export function validateRecoveryReset(
+  input: RecoveryResetInput,
+): FormErrors<keyof RecoveryResetInput> {
+  const errors: FormErrors<keyof RecoveryResetInput> = {};
+  // 8 letters/digits; spaces and dashes don't count.
+  if (input.recoveryCode.replace(/[\s-]/g, '').length !== 8) {
+    errors.recoveryCode = 'The recovery code has 8 letters and numbers, like K7QM-3RXP.';
+  }
+  if (input.newPassword.length < MIN_PASSWORD_LENGTH) {
+    errors.newPassword = `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+  }
+  if (input.confirmPassword !== input.newPassword) {
+    errors.confirmPassword = 'Passwords do not match.';
+  }
+  return errors;
+}
+
 // True when a validate function found no problems.
 export function hasNoErrors(errors: object): boolean {
   return Object.keys(errors).length === 0;

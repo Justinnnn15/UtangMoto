@@ -32,6 +32,52 @@ export async function passwordMatches(
   return hash === stored.password_hash;
 }
 
+// --- Recovery code: resets a forgotten password, with no internet. ---
+// At sign-up the owner gets a random 8-character code to write on paper.
+// Like the password, only its salted hash is stored. Each code works once:
+// using it (or making a new one in Settings) replaces it with a new code.
+
+// Letters and digits that are hard to mix up when written by hand
+// (no 0/O, 1/I/L). 31 characters.
+const RECOVERY_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const RECOVERY_LENGTH = 8;
+
+// A new random code, e.g. 'K7QM-3RXP' (the dash is only for reading).
+export function createRecoveryCode(): string {
+  let code = '';
+  while (code.length < RECOVERY_LENGTH) {
+    for (const byte of Crypto.getRandomBytes(RECOVERY_LENGTH)) {
+      // A byte is 0–255. Using only bytes below 248 (= 31 × 8) makes every
+      // character equally likely; the others are thrown away.
+      if (byte < 248 && code.length < RECOVERY_LENGTH) {
+        code += RECOVERY_ALPHABET[byte % RECOVERY_ALPHABET.length];
+      }
+    }
+  }
+  return `${code.slice(0, 4)}-${code.slice(4)}`;
+}
+
+// What the owner typed -> the form we hash: capitals, no spaces or dashes.
+// 'k7qm 3rxp' and 'K7QM-3RXP' both become 'K7QM3RXP'.
+export function normalizeRecoveryCode(typed: string): string {
+  return typed.toUpperCase().replace(/[\s-]/g, '');
+}
+
+export async function hashRecoveryCode(code: string, salt: string): Promise<string> {
+  return hashPassword(normalizeRecoveryCode(code), salt);
+}
+
+// True if the typed code matches the stored hash.
+export async function recoveryCodeMatches(
+  typed: string,
+  stored: { recovery_code_hash: string | null; recovery_salt: string | null },
+): Promise<boolean> {
+  if (!stored.recovery_code_hash || !stored.recovery_salt) {
+    return false;
+  }
+  return (await hashRecoveryCode(typed, stored.recovery_salt)) === stored.recovery_code_hash;
+}
+
 // --- Session: remembers who is logged in, even after the app closes. ---
 // SecureStore keeps the value in Android's encrypted storage.
 

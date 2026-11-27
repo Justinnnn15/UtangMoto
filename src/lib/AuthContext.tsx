@@ -1,34 +1,58 @@
 // AuthContext.tsx — keeps track of who is logged in, for the whole app.
 //
 // <AuthProvider> wraps every screen (see app/_layout.tsx). Any screen can
-// call useAuth() to read the login state or to sign up, log in or log out.
-// The root layout uses the state to decide which screens may open.
+// call useAuth() to read the login state or to sign up, log in, log out,
+// or reset a forgotten password with the recovery code.
+// The root layout uses the state to decide which screens may open
+// (rules in src/lib/authRoutes.ts).
 
 import { useSQLiteContext } from 'expo-sqlite';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import { getOwner, getOwnerByUsername, insertOwner, updatePassword } from '@/db/owner';
+import {
+  getOwner,
+  getOwnerByUsername,
+  insertOwner,
+  updatePassword,
+  updateRecoveryCode,
+} from '@/db/owner';
 import {
   clearSession,
+  createRecoveryCode,
   createSalt,
   hashPassword,
+  hashRecoveryCode,
   passwordMatches,
   readSession,
+  recoveryCodeMatches,
   saveSession,
 } from './auth';
 
+export type ResetResult = 'ok' | 'wrong-code' | 'no-code-set-up';
+
 type AuthState = {
   loading: boolean; // true while the saved session is being checked at start-up
-  ownerExists: boolean; // false until someone signs up (then Sign up is hidden)
+  ownerExists: boolean; // false only before the very first sign-up
   ownerId: number | null; // the logged-in owner, or null when logged out
+  // A brand-new recovery code the owner must see and write down. While it
+  // is set, only the recovery code screen can open.
+  pendingRecoveryCode: string | null;
   signUp: (input: { storeName: string; username: string; password: string }) => Promise<void>;
+  // The owner pressed Continue on the recovery code screen: log them in.
+  finishRecoveryCodeStep: () => Promise<void>;
   logIn: (username: string, password: string) => Promise<boolean>;
   logOut: () => Promise<void>;
   // Re-checks the logged-in owner's password before a risky action
-  // (deleting a customer, adding a correction).
+  // (deleting a customer, adding a correction, restoring a backup).
   verifyPassword: (password: string) => Promise<boolean>;
   // Settings → Change password. Returns false if the current password is wrong.
   changePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
+  // Log in → Forgot password: sets a new password if the recovery code is
+  // right, then makes a new recovery code (the used one stops working).
+  resetPasswordWithCode: (recoveryCode: string, newPassword: string) => Promise<ResetResult>;
+  // Settings → Recovery code: returns the new code, or null if the
+  // current password is wrong.
+  makeNewRecoveryCode: (currentPassword: string) => Promise<string | null>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -38,6 +62,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [ownerExists, setOwnerExists] = useState(false);
   const [ownerId, setOwnerId] = useState<number | null>(null);
+  const [pendingRecoveryCode, setPendingRecoveryCode] = useState<string | null>(null);
+  // Who to log in once the recovery code has been seen.
+  const [pendingOwnerId, setPendingOwnerId] = useState<number | null>(null);
 
   // At start-up: is there an owner account, and is a login saved?
   useEffect(() => {
@@ -57,20 +84,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadSession();
   }, [db]);
 
-  // Creates the owner account and logs them in straight away.
+  // Makes a new recovery code for an owner and saves only its hash.
+  // Returns the code itself, to show the owner once.
+  async function saveNewRecoveryCode(id: number): Promise<string> {
+    const code = createRecoveryCode();
+    const salt = createSalt();
+    await updateRecoveryCode(db, id, await hashRecoveryCode(code, salt), salt);
+    return code;
+  }
+
+  // Creates the owner account. The owner is logged in only after they have
+  // seen their recovery code (see finishRecoveryCodeStep).
   // Throws an Error with a message (e.g. 'That username is already taken.').
   async function signUp(input: { storeName: string; username: string; password: string }) {
     const salt = createSalt();
-    const passwordHash = await hashPassword(input.password, salt);
+    const recoveryCode = createRecoveryCode();
+    const recoverySalt = createSalt();
     const newId = await insertOwner(db, {
       storeName: input.storeName,
       username: input.username,
-      passwordHash,
+      passwordHash: await hashPassword(input.password, salt),
       salt,
+      recoveryCodeHash: await hashRecoveryCode(recoveryCode, recoverySalt),
+      recoverySalt,
     });
-    await saveSession(newId);
-    setOwnerExists(true);
-    setOwnerId(newId);
+    setOwnerExists(true); // from now on, Sign up is gone for good
+    setPendingOwnerId(newId);
+    setPendingRecoveryCode(recoveryCode);
+  }
+
+  async function finishRecoveryCodeStep() {
+    if (pendingOwnerId !== null) {
+      await saveSession(pendingOwnerId);
+      setOwnerId(pendingOwnerId);
+    }
+    setPendingOwnerId(null);
+    setPendingRecoveryCode(null);
   }
 
   // Returns false for a wrong username OR a wrong password. The screen shows
@@ -88,6 +137,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function logOut() {
     await clearSession();
     setOwnerId(null);
+    // Read the database again (a restore may have just replaced the owner).
+    // An account still exists, so the app goes to Log in, never Sign up.
+    setOwnerExists((await getOwner(db)) !== null);
   }
 
   async function verifyPassword(password: string): Promise<boolean> {
@@ -108,9 +160,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return true;
   }
 
+  async function resetPasswordWithCode(recoveryCode: string, newPassword: string): Promise<ResetResult> {
+    const owner = await getOwner(db);
+    if (owner === null || !owner.recovery_code_hash) {
+      return 'no-code-set-up';
+    }
+    if (!(await recoveryCodeMatches(recoveryCode, owner))) {
+      return 'wrong-code';
+    }
+    const salt = createSalt();
+    await updatePassword(db, owner.id, await hashPassword(newPassword, salt), salt);
+    // The used code is replaced right away, and the new one is shown next.
+    const newCode = await saveNewRecoveryCode(owner.id);
+    setPendingOwnerId(owner.id);
+    setPendingRecoveryCode(newCode);
+    return 'ok';
+  }
+
+  async function makeNewRecoveryCode(currentPassword: string): Promise<string | null> {
+    if (ownerId === null || !(await verifyPassword(currentPassword))) {
+      return null;
+    }
+    return saveNewRecoveryCode(ownerId);
+  }
+
   return (
     <AuthContext.Provider
-      value={{ loading, ownerExists, ownerId, signUp, logIn, logOut, verifyPassword, changePassword }}
+      value={{
+        loading,
+        ownerExists,
+        ownerId,
+        pendingRecoveryCode,
+        signUp,
+        finishRecoveryCodeStep,
+        logIn,
+        logOut,
+        verifyPassword,
+        changePassword,
+        resetPasswordWithCode,
+        makeNewRecoveryCode,
+      }}
     >
       {children}
     </AuthContext.Provider>

@@ -26,6 +26,8 @@ export type NewOwner = {
   username: string;
   passwordHash: string;
   salt: string;
+  recoveryCodeHash: string;
+  recoverySalt: string;
 };
 
 // Creates the owner account during Sign up. Returns the new owner's id.
@@ -39,11 +41,33 @@ export async function insertOwner(db: SQLiteDatabase, input: NewOwner): Promise<
   }
 
   const result = await db.runAsync(
-    `INSERT INTO owner (store_name, username, password_hash, salt, created_at)
-     VALUES (?, ?, ?, ?, ?);`,
-    [input.storeName.trim(), input.username.trim(), input.passwordHash, input.salt, nowTimestamp()],
+    `INSERT INTO owner (store_name, username, password_hash, salt, recovery_code_hash, recovery_salt, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?);`,
+    [
+      input.storeName.trim(),
+      input.username.trim(),
+      input.passwordHash,
+      input.salt,
+      input.recoveryCodeHash,
+      input.recoverySalt,
+      nowTimestamp(),
+    ],
   );
   return result.lastInsertRowId;
+}
+
+// Saves a new recovery code hash and salt (the old code stops working).
+export async function updateRecoveryCode(
+  db: SQLiteDatabase,
+  ownerId: number,
+  recoveryCodeHash: string,
+  recoverySalt: string,
+): Promise<void> {
+  await db.runAsync('UPDATE owner SET recovery_code_hash = ?, recovery_salt = ? WHERE id = ?;', [
+    recoveryCodeHash,
+    recoverySalt,
+    ownerId,
+  ]);
 }
 
 export async function updateStoreName(

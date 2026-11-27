@@ -3,7 +3,7 @@
 // After a successful log-in, the layout's Stack.Protected rules move the
 // owner on to Customers automatically.
 
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 
 import AppButton from '@/components/AppButton';
@@ -72,6 +72,13 @@ export default function LoginScreen() {
         label={checking ? 'Logging in...' : 'Log in'}
         onPress={handleLogIn}
         disabled={checking}
+      />
+      {/* There is no "Create account" here on purpose: the app has one
+          owner account, made on the very first launch only. */}
+      <AppButton
+        label="Forgot password?"
+        variant="secondary"
+        onPress={() => router.push('/auth/forgot-password')}
       />
     </Screen>
   );

@@ -18,7 +18,7 @@ const T = '2026-11-27T02:00:00.000Z';
 // with one item, one payment and one correction.
 function sampleTables(): BackupTables {
   return {
-    owner: [{ id: 1, store_name: 'Test Store', username: 'testowner', password_hash: 'h', salt: 's', created_at: T }],
+    owner: [{ id: 1, store_name: 'Test Store', username: 'testowner', password_hash: 'h', salt: 's', created_at: T, recovery_code_hash: null, recovery_salt: null }],
     customer: [{ id: 1, name: 'Test Customer', address: 'Test St', photo_path: 'photos/1.jpg', created_at: T }],
     utang: [{
       id: 1, customer_id: 1, date: '2026-11-27', promised_date: '2026-12-01', total_cents: 5000,
@@ -132,4 +132,22 @@ test('rowValues keeps column order, ignores unknown keys, and turns odd values i
   const row = { reason: 'Fix', id: 4, customer_id: 3, amount_cents: -500, created_at: T, sneaky: 'DROP TABLE owner' };
   expect(rowValues('correction', row)).toEqual([4, 3, -500, 'Fix', T]);
   expect(rowValues('correction', { id: 1, reason: { bad: true } })).toEqual([1, null, null, null, null]);
+});
+
+describe('recovery code in backups', () => {
+  test('the owner row keeps its recovery code hash and salt', () => {
+    const owner = { ...sampleTables().owner[0], recovery_code_hash: 'rh', recovery_salt: 'rs' };
+    expect(insertSql('owner')).toContain('recovery_code_hash, recovery_salt');
+    expect(rowValues('owner', owner).slice(-2)).toEqual(['rh', 'rs']);
+  });
+
+  test('a backup made before recovery codes existed (schema 1) still restores, with no code', () => {
+    const oldOwner: Record<string, unknown> = { ...sampleTables().owner[0] };
+    delete oldOwner.recovery_code_hash;
+    delete oldOwner.recovery_salt;
+    const oldBackup = { ...sampleBackup(), schemaVersion: 1 };
+    oldBackup.tables.owner = [oldOwner as never];
+    expect(validateBackup(oldBackup, 2).ok).toBe(true);
+    expect(rowValues('owner', oldOwner).slice(-2)).toEqual([null, null]);
+  });
 });

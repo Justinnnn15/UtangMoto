@@ -13,6 +13,10 @@ export type Owner = {
   password_hash: string;
   salt: string;
   created_at: string;
+  // Added in migration 2. Hash of the recovery code (never the code itself);
+  // null if the owner hasn't made a recovery code yet.
+  recovery_code_hash: string | null;
+  recovery_salt: string | null;
 };
 
 export type Customer = {

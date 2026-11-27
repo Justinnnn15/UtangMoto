@@ -1,18 +1,24 @@
-// Customer profile screen (brief screen 5): photo, name, address, balance,
-// nearest promised pay date, and a log of every utang, payment and
-// correction (newest first). Tapping an utang or payment opens its details.
+// Customer profile screen (brief screen 5). Kept short so the log shows
+// without scrolling:
+//   - a small header: photo on the left, name and address beside it
+//   - one balance card: balance, nearest promised date, Overdue tag
+//   - two main buttons side by side: New utang and Record payment
+//   - the log of utang, payments and corrections (newest first)
+// Less-used actions (Edit, Add correction, Delete) are in the ⋮ menu at
+// the top right.
 
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import ActionMenu from '@/components/ActionMenu';
 import AppButton from '@/components/AppButton';
 import CustomerAvatar from '@/components/CustomerAvatar';
 import EmptyState from '@/components/EmptyState';
-import InfoRow from '@/components/InfoRow';
 import LogEntryRow from '@/components/LogEntryRow';
 import MoneyText from '@/components/MoneyText';
+import OverdueTag from '@/components/OverdueTag';
 import PasswordConfirmModal from '@/components/PasswordConfirmModal';
 import Screen from '@/components/Screen';
 import { listCorrectionsForCustomer } from '@/db/corrections';
@@ -22,7 +28,7 @@ import { listUtangForCustomer } from '@/db/utang';
 import { formatDate } from '@/lib/dates';
 import { fileUri } from '@/lib/files';
 import { buildLog, type LogEntry } from '@/lib/log';
-import { colors, fontSize, spacing } from '@/lib/theme';
+import { colors, fontSize, MIN_TAP_SIZE, radius, spacing } from '@/lib/theme';
 
 export default function CustomerProfileScreen() {
   const db = useSQLiteContext();
@@ -34,6 +40,7 @@ export default function CustomerProfileScreen() {
   const [customer, setCustomer] = useState<CustomerSummary | null | undefined>(undefined);
   const [log, setLog] = useState<LogEntry[]>([]);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   // true while the "enter your password to delete" pop-up is open
   const [deleteAsked, setDeleteAsked] = useState(false);
 
@@ -97,81 +104,90 @@ export default function CustomerProfileScreen() {
     }
   }
 
-  // The profile details sit above the log, inside the same scrolling list,
-  // so the whole screen scrolls together.
+  // Everything above the log. It scrolls together with the log, so on a
+  // small or sideways screen nothing gets stuck in place.
   const header = (
     <View style={styles.header}>
+      {/* Photo on the left, name and address beside it. */}
       <View style={styles.identity}>
         <CustomerAvatar
           name={customer.name}
           photoUri={customer.photo_path ? fileUri(customer.photo_path) : null}
-          size={96}
+          size={64}
         />
-        <Text style={styles.name}>{customer.name}</Text>
-        <Text style={styles.address}>{customer.address}</Text>
+        <View style={styles.identityText}>
+          <Text style={styles.name}>{customer.name}</Text>
+          <Text style={styles.address}>{customer.address}</Text>
+        </View>
       </View>
 
-      <InfoRow label="Current balance">
+      {/* One card with the numbers that matter. */}
+      <View style={styles.balanceCard}>
+        <Text style={styles.cardLabel}>Balance</Text>
         <MoneyText cents={customer.balanceCents} style={styles.balance} />
-      </InfoRow>
-      <InfoRow label="Nearest promised pay date">
-        {customer.earliestUnpaidPromisedDate
-          ? formatDate(customer.earliestUnpaidPromisedDate)
-          : 'None (no unpaid utang)'}
-      </InfoRow>
+        <Text style={styles.promised}>
+          {customer.earliestUnpaidPromisedDate
+            ? `Nearest promised date: ${formatDate(customer.earliestUnpaidPromisedDate)}`
+            : 'No unpaid utang'}
+        </Text>
+        {customer.isOverdue ? <OverdueTag /> : null}
+      </View>
 
-      <AppButton
-        label="New utang"
-        onPress={() => router.push({ pathname: '/customers/[id]/utang/new', params: { id } })}
-      />
-      <AppButton
-        label="Record payment"
-        onPress={() => router.push({ pathname: '/customers/[id]/payment/new', params: { id } })}
-      />
-      <AppButton
-        label="Add correction"
-        variant="secondary"
-        onPress={() => router.push({ pathname: '/customers/[id]/correction/new', params: { id } })}
-      />
-      <AppButton
-        label="Edit customer"
-        variant="secondary"
-        onPress={() => router.push({ pathname: '/customers/[id]/edit', params: { id } })}
-      />
+      {/* The two everyday actions, side by side. On a narrow screen or with
+          a very big font they wrap onto two lines (flexWrap). */}
+      <View style={styles.mainButtons}>
+        <View style={styles.mainButton}>
+          <AppButton
+            label="New utang"
+            onPress={() => router.push({ pathname: '/customers/[id]/utang/new', params: { id } })}
+          />
+        </View>
+        <View style={styles.mainButton}>
+          <AppButton
+            label="Record payment"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/customers/[id]/payment/new', params: { id } })}
+          />
+        </View>
+      </View>
 
-      <Text style={styles.sectionTitle}>Log</Text>
-    </View>
-  );
-
-  const footer = (
-    <View style={styles.footer}>
       {actionError ? (
         <Text style={styles.error} accessibilityLiveRegion="polite">
           {actionError}
         </Text>
       ) : null}
-      <AppButton
-        label="Delete customer"
-        variant="danger"
-        onPress={() => setDeleteAsked(true)}
-        disabled={!canDelete}
-      />
-      {!canDelete ? (
-        <Text style={styles.hint}>A customer can be deleted only when their balance is ₱0.00.</Text>
-      ) : null}
+
+      <Text style={styles.sectionTitle}>Log</Text>
     </View>
   );
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: customer.name }} />
+      <Stack.Screen
+        options={{
+          title: customer.name,
+          // The ⋮ button: 48 × 48 so it is easy to tap.
+          headerRight: () => (
+            <Pressable
+              onPress={() => setMenuOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel="More actions"
+              style={styles.menuButton}
+            >
+              <Text style={styles.menuButtonText} maxFontSizeMultiplier={1.5}>
+                ⋮
+              </Text>
+            </Pressable>
+          ),
+        }}
+      />
       <FlatList
         data={log}
         keyExtractor={(entry) => entry.key}
         ListHeaderComponent={header}
-        ListFooterComponent={footer}
         ListEmptyComponent={<Text style={styles.hint}>Nothing recorded yet.</Text>}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
+        contentContainerStyle={styles.listContent}
         renderItem={({ item }) => (
           <LogEntryRow
             entry={item}
@@ -194,6 +210,31 @@ export default function CustomerProfileScreen() {
         )}
       />
 
+      <ActionMenu
+        visible={menuOpen}
+        title={customer.name}
+        onClose={() => setMenuOpen(false)}
+        items={[
+          {
+            label: 'Edit customer',
+            onPress: () => router.push({ pathname: '/customers/[id]/edit', params: { id } }),
+          },
+          {
+            label: 'Add correction',
+            description: 'Fix a mistake in a signed entry',
+            onPress: () => router.push({ pathname: '/customers/[id]/correction/new', params: { id } }),
+          },
+          {
+            label: 'Delete customer',
+            // Shown but turned off while they owe, with the reason.
+            description: canDelete ? 'Needs your password' : 'Only when the balance is ₱0.00',
+            danger: true,
+            disabled: !canDelete,
+            onPress: () => setDeleteAsked(true),
+          },
+        ]}
+      />
+
       {/* Deleting removes signed records, so the owner must type their
           password first (same as corrections). */}
       <PasswordConfirmModal
@@ -210,43 +251,79 @@ export default function CustomerProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  menuButton: {
+    minWidth: MIN_TAP_SIZE,
+    minHeight: MIN_TAP_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuButtonText: {
+    color: colors.onPrimary,
+    fontSize: fontSize.heading,
+    fontWeight: '700',
+  },
+  listContent: {
+    paddingBottom: spacing.lg,
+  },
   header: {
     gap: spacing.md,
     paddingBottom: spacing.sm,
   },
   identity: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: spacing.md,
+  },
+  identityText: {
+    flex: 1, // long names and addresses wrap beside the photo
+    gap: 2,
   },
   name: {
-    fontSize: fontSize.heading,
+    fontSize: fontSize.title,
     fontWeight: '700',
     color: colors.text,
-    textAlign: 'center',
   },
   address: {
-    fontSize: fontSize.body,
+    fontSize: fontSize.small,
     color: colors.textMuted,
-    textAlign: 'center',
+  },
+  balanceCard: {
+    gap: spacing.xs,
+    padding: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  cardLabel: {
+    fontSize: fontSize.small,
+    color: colors.textMuted,
   },
   balance: {
-    fontSize: fontSize.heading,
+    fontSize: 32,
     fontWeight: '700',
     color: colors.text,
+  },
+  promised: {
+    fontSize: fontSize.body,
+    color: colors.text,
+  },
+  mainButtons: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  mainButton: {
+    flexGrow: 1,
+    flexBasis: '40%', // two per row when they fit, otherwise one per row
   },
   sectionTitle: {
     fontSize: fontSize.title,
     fontWeight: '600',
     color: colors.text,
-    marginTop: spacing.sm,
   },
   separator: {
     height: spacing.sm,
-  },
-  footer: {
-    gap: spacing.sm,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.md,
   },
   error: {
     fontSize: fontSize.body,

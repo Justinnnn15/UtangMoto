@@ -48,7 +48,9 @@ export const TABLE_ORDER: (keyof BackupTables)[] = [
 // The exact columns of each table. Restore only ever writes these names,
 // so a damaged or tampered backup file can't sneak other SQL in.
 export const COLUMNS: Record<keyof BackupTables, string[]> = {
-  owner: ['id', 'store_name', 'username', 'password_hash', 'salt', 'created_at'],
+  // recovery_* were added in schema version 2. In a version-1 backup they
+  // are missing and become NULL (no recovery code yet).
+  owner: ['id', 'store_name', 'username', 'password_hash', 'salt', 'created_at', 'recovery_code_hash', 'recovery_salt'],
   customer: ['id', 'name', 'address', 'photo_path', 'created_at'],
   utang: ['id', 'customer_id', 'date', 'promised_date', 'total_cents', 'note', 'signature_path', 'created_at'],
   utang_item: ['id', 'utang_id', 'item_name', 'quantity', 'unit_price_cents'],

@@ -12,7 +12,7 @@ import {
 } from '@/lib/validation';
 import AppButton from './AppButton';
 import FormField from './FormField';
-import SettingsSection, { StatusText } from './SettingsSection';
+import StatusText from './StatusText';
 
 export default function ChangePasswordSettings() {
   const { changePassword } = useAuth();
@@ -52,7 +52,7 @@ export default function ChangePasswordSettings() {
   }
 
   return (
-    <SettingsSection title="Change password">
+    <>
       <FormField
         label="Current password"
         value={currentPassword}
@@ -83,10 +83,10 @@ export default function ChangePasswordSettings() {
       <StatusText text={status} />
       <AppButton
         label={saving ? 'Changing...' : 'Change password'}
-        variant="secondary"
+        variant="primary"
         onPress={save}
         disabled={saving}
       />
-    </SettingsSection>
+    </>
   );
 }

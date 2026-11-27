@@ -95,6 +95,16 @@ export const MIGRATIONS: Migration[] = [
       BEGIN SELECT RAISE(ABORT, 'Signed payments cannot be edited'); END;
     `,
   },
+  {
+    // Forgot-password support: a one-time recovery code, stored only as a
+    // salted hash, the same way as the password. NULL for accounts made
+    // before this version until the owner makes a code in Settings.
+    version: 2,
+    sql: `
+      ALTER TABLE owner ADD COLUMN recovery_code_hash TEXT;
+      ALTER TABLE owner ADD COLUMN recovery_salt TEXT;
+    `,
+  },
 ];
 
 // The newest version. migrate() brings every phone up to this number.

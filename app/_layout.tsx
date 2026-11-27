@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { migrate } from '@/db/migrate';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
+import { screenAccess } from '@/lib/authRoutes';
 import { headerOptions } from '@/lib/theme';
 
 export default function RootLayout() {
@@ -30,36 +31,48 @@ export default function RootLayout() {
   );
 }
 
-// The screens, grouped by who may see them.
+// The screens, grouped by who may see them (rules in src/lib/authRoutes.ts).
 // Stack.Protected hides its screens while `guard` is false. If a hidden
 // screen is open (for example after Log out), the app goes back to "/"
 // (app/index.tsx), which then picks the right screen.
+// Every screen must be listed in a group here: a screen left out would be
+// open to anyone.
 function RootNavigator() {
-  const { loading, ownerExists, ownerId } = useAuth();
-  const isLoggedIn = !loading && ownerId !== null;
+  const { loading, ownerExists, ownerId, pendingRecoveryCode } = useAuth();
+  const access = screenAccess({
+    loading,
+    ownerExists,
+    loggedIn: ownerId !== null,
+    showingRecoveryCode: pendingRecoveryCode !== null,
+  });
 
   return (
     <Stack screenOptions={headerOptions}>
       {/* The start screen. It shows a spinner while loading, then redirects. */}
       <Stack.Screen name="index" options={{ headerShown: false }} />
 
-      {/* Sign up: only before the store owner has made an account. */}
-      <Stack.Protected guard={!loading && !ownerExists} redirectTo="/">
+      {/* Sign up: ONLY on the very first launch, before any account exists. */}
+      <Stack.Protected guard={access.signUp} redirectTo="/">
         <Stack.Screen name="auth/sign-up" />
       </Stack.Protected>
 
-      {/* Log in: only when an account exists and nobody is logged in. */}
-      <Stack.Protected guard={!loading && ownerExists && !isLoggedIn} redirectTo="/">
+      {/* The new recovery code, right after sign-up or a password reset. */}
+      <Stack.Protected guard={access.recoveryCode} redirectTo="/">
+        <Stack.Screen name="auth/recovery-code" options={{ headerBackVisible: false }} />
+      </Stack.Protected>
+
+      {/* Log in and Forgot password: an account exists, nobody logged in. */}
+      <Stack.Protected guard={access.logIn} redirectTo="/">
         <Stack.Screen name="auth/login" />
+        <Stack.Screen name="auth/forgot-password" />
       </Stack.Protected>
 
       {/* Everything with customer data: only after logging in (privacy rule
-          in CLAUDE.md). All customer screens live in app/customers/, so this
-          one entry protects every one of them, including future screens. */}
-      <Stack.Protected guard={isLoggedIn} redirectTo="/">
-        {/* customers/ has its own Stack with headers, so hide this one. */}
+          in CLAUDE.md). customers/ and settings/ each have their own Stack,
+          so one entry protects every screen inside, including future ones. */}
+      <Stack.Protected guard={access.app} redirectTo="/">
         <Stack.Screen name="customers" options={{ headerShown: false }} />
-        <Stack.Screen name="settings" />
+        <Stack.Screen name="settings" options={{ headerShown: false }} />
       </Stack.Protected>
     </Stack>
   );

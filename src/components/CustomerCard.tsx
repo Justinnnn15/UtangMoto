@@ -10,6 +10,7 @@ import { formatPeso } from '@/lib/money';
 import { colors, fontSize, MIN_TAP_SIZE, radius, spacing } from '@/lib/theme';
 import CustomerAvatar from './CustomerAvatar';
 import MoneyText from './MoneyText';
+import OverdueTag from './OverdueTag';
 
 type Props = {
   customer: CustomerSummary;
@@ -34,13 +35,7 @@ export default function CustomerCard({ customer, onPress }: Props) {
       <View style={styles.details}>
         <Text style={styles.name}>{customer.name}</Text>
         <MoneyText cents={customer.balanceCents} style={styles.balance} />
-        {/* The word "Overdue" is shown, not only the red color, so it is
-            clear even to people who can't tell colors apart. */}
-        {customer.isOverdue ? (
-          <View style={styles.overdueTag}>
-            <Text style={styles.overdueText}>Overdue</Text>
-          </View>
-        ) : null}
+        {customer.isOverdue ? <OverdueTag /> : null}
       </View>
     </Pressable>
   );
@@ -74,17 +69,5 @@ const styles = StyleSheet.create({
   balance: {
     fontSize: fontSize.body,
     color: colors.textMuted,
-  },
-  overdueTag: {
-    alignSelf: 'flex-start', // only as wide as the word
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radius.sm,
-    backgroundColor: colors.danger,
-  },
-  overdueText: {
-    fontSize: fontSize.small,
-    fontWeight: '700',
-    color: colors.onDanger, // white on red: about 5.6:1 contrast
   },
 });

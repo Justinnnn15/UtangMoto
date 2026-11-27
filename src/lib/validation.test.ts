@@ -7,6 +7,7 @@ import {
   validateCorrectionForm,
   validateLogin,
   validatePaymentForm,
+  validateRecoveryReset,
   validateSignUp,
   validateStoreName,
   validateUtangForm,
@@ -175,5 +176,23 @@ describe('settings checks', () => {
         validateChangePassword({ currentPassword: 'old123', newPassword: 'new456', confirmPassword: 'new456' }),
       ),
     ).toBe(true);
+  });
+});
+
+describe('validateRecoveryReset (Forgot password)', () => {
+  test('a code of 8 characters (dash and spaces ignored) and matching passwords pass', () => {
+    expect(
+      hasNoErrors(validateRecoveryReset({ recoveryCode: 'k7qm-3rxp', newPassword: 'new456', confirmPassword: 'new456' })),
+    ).toBe(true);
+    expect(
+      hasNoErrors(validateRecoveryReset({ recoveryCode: 'K7QM 3RXP', newPassword: 'new456', confirmPassword: 'new456' })),
+    ).toBe(true);
+  });
+
+  test('a short code, a short password or a mismatch are errors', () => {
+    const errors = validateRecoveryReset({ recoveryCode: 'K7QM', newPassword: '123', confirmPassword: '124' });
+    expect(errors.recoveryCode).toBeDefined();
+    expect(errors.newPassword).toBeDefined();
+    expect(errors.confirmPassword).toBeDefined();
   });
 });

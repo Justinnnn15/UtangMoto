@@ -18,7 +18,7 @@ import { formatDate, localDateOf } from '@/lib/dates';
 import { colors, fontSize } from '@/lib/theme';
 import AppButton from './AppButton';
 import PasswordConfirmModal from './PasswordConfirmModal';
-import SettingsSection, { StatusText } from './SettingsSection';
+import StatusText from './StatusText';
 
 export default function BackupSettings() {
   const db = useSQLiteContext();
@@ -99,7 +99,7 @@ export default function BackupSettings() {
   }
 
   return (
-    <SettingsSection title="Backup">
+    <>
       <Text style={styles.text}>
         The backup file contains customer names, addresses, photos and signatures. It is not
         encrypted, so keep it private.
@@ -133,7 +133,7 @@ export default function BackupSettings() {
         onCancel={() => setPendingBackup(null)}
         onConfirmed={restoreNow}
       />
-    </SettingsSection>
+    </>
   );
 }
 

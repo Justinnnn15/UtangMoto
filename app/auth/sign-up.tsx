@@ -1,6 +1,7 @@
-// Sign up screen (brief screen 1). Shown only while no owner account exists.
-// After a successful sign-up the owner is logged in, and the layout's
-// Stack.Protected rules move them on to Customers automatically.
+// Sign up screen (brief screen 1). Shown ONLY on the very first launch,
+// while no owner account exists; never again after that.
+// After a successful sign-up the layout's Stack.Protected rules move the
+// owner on to their recovery code, and then to Customers.
 
 import { Stack } from 'expo-router';
 import { useState } from 'react';
