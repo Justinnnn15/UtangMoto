@@ -22,6 +22,7 @@ import { formatDate, parseISODate, todayISO } from '@/lib/dates';
 import { deleteFile, saveSignature } from '@/lib/files';
 import { itemsTotalCents, lineTotalCents, parsePesoToCents, parseQuantity } from '@/lib/money';
 import { colors, fontSize, radius, spacing } from '@/lib/theme';
+import { useUnsavedChangesWarning } from '@/lib/useUnsavedChangesWarning';
 import { validateUtangForm, type ItemRowErrors, type ItemRowInput } from '@/lib/validation';
 
 // Each row gets its own id so React keeps the right text in the right row
@@ -52,6 +53,17 @@ export default function NewUtangScreen() {
   useEffect(() => {
     getCustomer(db, customerId).then((customer) => setCustomerName(customer?.name ?? ''));
   }, [db, customerId]);
+
+  // Anything typed or chosen yet? Then going back asks before discarding.
+  const hasUnsavedChanges =
+    promisedDate !== null ||
+    note.trim() !== '' ||
+    rows.some((row) => row.itemName.trim() || row.quantity.trim() || row.unitPrice.trim());
+  const leaveWithoutWarning = useUnsavedChangesWarning(
+    hasUnsavedChanges,
+    'Discard this utang?',
+    'The items and date you entered have not been saved. If you leave now, they will be lost.',
+  );
 
   function updateRow(index: number, field: keyof ItemRowInput, value: string) {
     setRows((current) => current.map((row, i) => (i === index ? { ...row, [field]: value } : row)));
@@ -99,6 +111,8 @@ export default function NewUtangScreen() {
       throw error; // SignaturePad shows the message in red
     }
     // 3. Back to the profile, which reloads and shows the new utang.
+    //    It's saved now, so no "discard?" warning.
+    leaveWithoutWarning();
     router.back();
   }
 

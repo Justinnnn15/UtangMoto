@@ -129,6 +129,11 @@ export default function CustomerProfileScreen() {
         onPress={() => router.push({ pathname: '/customers/[id]/payment/new', params: { id } })}
       />
       <AppButton
+        label="Add correction"
+        variant="secondary"
+        onPress={() => router.push({ pathname: '/customers/[id]/correction/new', params: { id } })}
+      />
+      <AppButton
         label="Edit customer"
         variant="secondary"
         onPress={() => router.push({ pathname: '/customers/[id]/edit', params: { id } })}

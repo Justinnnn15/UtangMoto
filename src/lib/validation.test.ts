@@ -3,7 +3,9 @@
 import {
   hasNoErrors,
   validateCustomer,
+  validateCorrectionForm,
   validateLogin,
+  validatePaymentForm,
   validateSignUp,
   validateUtangForm,
 } from './validation';
@@ -99,5 +101,58 @@ describe('validateUtangForm', () => {
     const check = validateUtangForm([{ itemName: 'Egg', quantity: '1.5', unitPrice: '0' }], TODAY, TODAY);
     expect(check.rowErrors[0].quantity).toBeDefined();
     expect(check.rowErrors[0].unitPrice).toBeDefined();
+  });
+});
+
+describe('validatePaymentForm', () => {
+  const TODAY = '2026-11-27';
+  const BALANCE = 50000; // ₱500.00
+
+  test('a valid payment gives the amount in centavos', () => {
+    expect(validatePaymentForm('120.50', TODAY, BALANCE, TODAY)).toEqual({
+      amountError: undefined,
+      dateError: undefined,
+      amountCents: 12050,
+    });
+  });
+
+  test('paying the exact balance is allowed', () => {
+    expect(validatePaymentForm('500', TODAY, BALANCE, TODAY).amountCents).toBe(50000);
+  });
+
+  test('more than the balance, 0, empty and nonsense are rejected', () => {
+    expect(validatePaymentForm('500.01', TODAY, BALANCE, TODAY).amountError).toContain('₱500.00');
+    expect(validatePaymentForm('0', TODAY, BALANCE, TODAY).amountError).toBeDefined();
+    expect(validatePaymentForm('', TODAY, BALANCE, TODAY).amountError).toBeDefined();
+    expect(validatePaymentForm('abc', TODAY, BALANCE, TODAY).amountCents).toBeNull();
+  });
+
+  test('a missing or future date is rejected; a past date is fine', () => {
+    expect(validatePaymentForm('100', null, BALANCE, TODAY).dateError).toBeDefined();
+    expect(validatePaymentForm('100', '2026-11-28', BALANCE, TODAY).dateError).toBeDefined();
+    expect(validatePaymentForm('100', '2026-11-01', BALANCE, TODAY).amountCents).toBe(10000);
+  });
+});
+
+describe('validateCorrectionForm', () => {
+  const BALANCE = 30000; // ₱300.00
+
+  test('"add" gives a positive amount and "subtract" a negative one', () => {
+    expect(validateCorrectionForm('add', '20', 'Missed an item', BALANCE).amountCents).toBe(2000);
+    expect(validateCorrectionForm('subtract', '20', 'Overcharged', BALANCE).amountCents).toBe(-2000);
+  });
+
+  test('direction, amount and reason are all required', () => {
+    const check = validateCorrectionForm(null, '', '  ', BALANCE);
+    expect(check.directionError).toBeDefined();
+    expect(check.amountError).toBeDefined();
+    expect(check.reasonError).toBeDefined();
+    expect(check.amountCents).toBeNull();
+  });
+
+  test('cannot subtract more than the balance, but adding any amount is fine', () => {
+    expect(validateCorrectionForm('subtract', '300.01', 'x', BALANCE).amountError).toBeDefined();
+    expect(validateCorrectionForm('subtract', '300', 'x', BALANCE).amountCents).toBe(-30000);
+    expect(validateCorrectionForm('add', '1000', 'x', BALANCE).amountCents).toBe(100000);
   });
 });

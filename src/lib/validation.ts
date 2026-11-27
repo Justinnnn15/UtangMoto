@@ -3,7 +3,7 @@
 // An empty object means everything is valid. Screens show each message in
 // red under its field (rule in CLAUDE.md).
 
-import { parsePesoToCents, parseQuantity } from './money';
+import { formatPeso, parsePesoToCents, parseQuantity } from './money';
 
 export type FormErrors<Field extends string> = Partial<Record<Field, string>>;
 
@@ -128,6 +128,84 @@ export function validateUtangForm(
       : null;
 
   return { rowErrors, promisedDateError, items };
+}
+
+// --- Record payment form ---
+
+export type PaymentFormCheck = {
+  amountError?: string;
+  dateError?: string;
+  amountCents: number | null; // the amount as centavos, or null if anything is wrong
+};
+
+export function validatePaymentForm(
+  amountText: string,
+  date: string | null, // 'YYYY-MM-DD'
+  balanceCents: number,
+  today: string,
+): PaymentFormCheck {
+  let amountError: string | undefined;
+  const amount = parsePesoToCents(amountText);
+  if (amountText.trim() === '') {
+    amountError = 'Amount is required.';
+  } else if (amount === null || amount <= 0) {
+    amountError = 'Amount must be more than 0, like 50.00.';
+  } else if (amount > balanceCents) {
+    amountError = `Payment cannot be more than the balance (${formatPeso(balanceCents)}).`;
+  }
+
+  let dateError: string | undefined;
+  if (date === null) {
+    dateError = 'Choose the payment date.';
+  } else if (date > today) {
+    dateError = 'The payment date cannot be in the future.';
+  }
+
+  const ok = amountError === undefined && dateError === undefined;
+  return { amountError, dateError, amountCents: ok ? amount : null };
+}
+
+// --- Correction form ---
+
+export type CorrectionDirection = 'add' | 'subtract';
+
+export type CorrectionFormCheck = {
+  directionError?: string;
+  amountError?: string;
+  reasonError?: string;
+  // Signed centavos: positive adds to the balance, negative lowers it.
+  amountCents: number | null;
+};
+
+export function validateCorrectionForm(
+  direction: CorrectionDirection | null,
+  amountText: string,
+  reason: string,
+  balanceCents: number,
+): CorrectionFormCheck {
+  const directionError =
+    direction === null ? 'Choose whether to add to or subtract from the balance.' : undefined;
+
+  let amountError: string | undefined;
+  const amount = parsePesoToCents(amountText);
+  if (amountText.trim() === '') {
+    amountError = 'Amount is required.';
+  } else if (amount === null || amount <= 0) {
+    amountError = 'Amount must be more than 0, like 20.00.';
+  } else if (direction === 'subtract' && amount > balanceCents) {
+    // Same idea as "no payment above the balance": never below ₱0.00.
+    amountError = `This would make the balance less than ₱0.00 (balance is ${formatPeso(balanceCents)}).`;
+  }
+
+  const reasonError = reason.trim() === '' ? 'A reason is required.' : undefined;
+
+  const ok = !directionError && !amountError && !reasonError;
+  return {
+    directionError,
+    amountError,
+    reasonError,
+    amountCents: ok ? (direction === 'subtract' ? -amount! : amount!) : null,
+  };
 }
 
 // True when a validate function found no problems.

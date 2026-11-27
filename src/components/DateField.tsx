@@ -12,15 +12,24 @@ type Props = {
   value: string | null; // 'YYYY-MM-DD', or null when nothing is chosen yet
   onChange: (isoDate: string) => void;
   minimumDate?: Date; // days before this are greyed out in the calendar
+  maximumDate?: Date; // days after this are greyed out
   error?: string;
 };
 
-export default function DateField({ label, value, onChange, minimumDate, error }: Props) {
+export default function DateField({
+  label,
+  value,
+  onChange,
+  minimumDate,
+  maximumDate,
+  error,
+}: Props) {
   function openCalendar() {
     DateTimePickerAndroid.open({
       value: value ? parseISODate(value) : new Date(),
       mode: 'date',
       minimumDate,
+      maximumDate,
       onChange: (event, date) => {
         // 'set' = the owner pressed OK. 'dismissed' = they cancelled.
         if (event.type === 'set' && date) {
