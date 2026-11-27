@@ -5,6 +5,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { computeCustomerStatus, type CustomerStatus, type UtangForStatus } from '@/lib/balance';
 import { nowTimestamp, todayISO } from '@/lib/dates';
+import { deleteFile } from '@/lib/files';
 import type { Customer } from './types';
 
 // A customer row plus the numbers calculated from their utang and payments.
@@ -133,12 +134,33 @@ export async function updateCustomer(
 
 // Deletes a customer, but only if they owe nothing (rule in CLAUDE.md).
 // Their utang, items, payments and corrections are deleted with them
-// (ON DELETE CASCADE in schema.ts).
-// TODO (milestone 4): also delete the customer's photo and signature files.
+// (ON DELETE CASCADE in schema.ts), and so are their photo and signatures.
 export async function deleteCustomer(db: SQLiteDatabase, id: number): Promise<void> {
+  const customer = await getCustomer(db, id);
+  if (!customer) {
+    return;
+  }
   const balance = await getBalanceCents(db, id);
   if (balance > 0) {
     throw new Error('This customer still has a balance and cannot be deleted.');
   }
+
+  // Collect the file paths BEFORE the rows that hold them are deleted.
+  const signatures = await db.getAllAsync<{ signature_path: string }>(
+    `SELECT signature_path FROM utang   WHERE customer_id = ?
+     UNION ALL
+     SELECT signature_path FROM payment WHERE customer_id = ?;`,
+    [id, id],
+  );
+
   await db.runAsync('DELETE FROM customer WHERE id = ?;', [id]);
+
+  // Delete the files only after the rows are gone. If this step fails, we
+  // are left with an unused file, never with a row pointing at nothing.
+  if (customer.photo_path) {
+    deleteFile(customer.photo_path);
+  }
+  for (const row of signatures) {
+    deleteFile(row.signature_path);
+  }
 }

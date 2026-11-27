@@ -47,6 +47,22 @@ export function validateLogin(input: LoginInput): FormErrors<keyof LoginInput> {
   return errors;
 }
 
+export type CustomerFormInput = {
+  name: string;
+  address: string;
+};
+
+export function validateCustomer(input: CustomerFormInput): FormErrors<keyof CustomerFormInput> {
+  const errors: FormErrors<keyof CustomerFormInput> = {};
+  if (input.name.trim() === '') {
+    errors.name = 'Name is required.';
+  }
+  if (input.address.trim() === '') {
+    errors.address = 'Address is required.';
+  }
+  return errors;
+}
+
 // True when a validate function found no problems.
 export function hasNoErrors(errors: object): boolean {
   return Object.keys(errors).length === 0;

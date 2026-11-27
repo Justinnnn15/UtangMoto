@@ -1,6 +1,6 @@
 // Tests for the money helpers. Run with: npm test
 
-import { isPositiveWholeNumber, itemsTotalCents, lineTotalCents } from './money';
+import { formatPeso, isPositiveWholeNumber, itemsTotalCents, lineTotalCents } from './money';
 
 test('line total is quantity x unit price, in centavos', () => {
   expect(lineTotalCents(3, 1250)).toBe(3750); // 3 x ₱12.50 = ₱37.50
@@ -19,4 +19,13 @@ test('isPositiveWholeNumber only accepts whole numbers above 0', () => {
   expect(isPositiveWholeNumber(-5)).toBe(false);
   expect(isPositiveWholeNumber(1.5)).toBe(false);
   expect(isPositiveWholeNumber(NaN)).toBe(false);
+});
+
+test('formatPeso shows pesos with commas and two decimals', () => {
+  expect(formatPeso(0)).toBe('₱0.00');
+  expect(formatPeso(5)).toBe('₱0.05');
+  expect(formatPeso(1250)).toBe('₱12.50');
+  expect(formatPeso(125000)).toBe('₱1,250.00');
+  expect(formatPeso(123456789)).toBe('₱1,234,567.89');
+  expect(formatPeso(-500)).toBe('-₱5.00');
 });

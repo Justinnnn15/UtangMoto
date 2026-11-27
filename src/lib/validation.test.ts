@@ -1,6 +1,6 @@
 // Tests for the sign-up and log-in checks. Run with: npm test
 
-import { hasNoErrors, validateLogin, validateSignUp } from './validation';
+import { hasNoErrors, validateCustomer, validateLogin, validateSignUp } from './validation';
 
 const good = {
   storeName: "Aling Test's Store",
@@ -41,5 +41,17 @@ describe('validateLogin', () => {
 
   test('filled fields pass (the password itself is checked later)', () => {
     expect(hasNoErrors(validateLogin({ username: 'testowner', password: 'x' }))).toBe(true);
+  });
+});
+
+describe('validateCustomer', () => {
+  test('name and address are required', () => {
+    const errors = validateCustomer({ name: '  ', address: '' });
+    expect(errors.name).toBeDefined();
+    expect(errors.address).toBeDefined();
+  });
+
+  test('filled name and address pass', () => {
+    expect(hasNoErrors(validateCustomer({ name: 'Test Customer', address: 'Test Street' }))).toBe(true);
   });
 });
