@@ -3,10 +3,12 @@
 import {
   hasNoErrors,
   validateCustomer,
+  validateChangePassword,
   validateCorrectionForm,
   validateLogin,
   validatePaymentForm,
   validateSignUp,
+  validateStoreName,
   validateUtangForm,
 } from './validation';
 
@@ -154,5 +156,24 @@ describe('validateCorrectionForm', () => {
     expect(validateCorrectionForm('subtract', '300.01', 'x', BALANCE).amountError).toBeDefined();
     expect(validateCorrectionForm('subtract', '300', 'x', BALANCE).amountCents).toBe(-30000);
     expect(validateCorrectionForm('add', '1000', 'x', BALANCE).amountCents).toBe(100000);
+  });
+});
+
+describe('settings checks', () => {
+  test('store name is required', () => {
+    expect(validateStoreName('  ')).toBeDefined();
+    expect(validateStoreName('Test Store')).toBeUndefined();
+  });
+
+  test('change password: current required, new at least 6, confirm must match', () => {
+    const errors = validateChangePassword({ currentPassword: '', newPassword: '123', confirmPassword: '124' });
+    expect(errors.currentPassword).toBeDefined();
+    expect(errors.newPassword).toBeDefined();
+    expect(errors.confirmPassword).toBeDefined();
+    expect(
+      hasNoErrors(
+        validateChangePassword({ currentPassword: 'old123', newPassword: 'new456', confirmPassword: 'new456' }),
+      ),
+    ).toBe(true);
   });
 });

@@ -7,7 +7,7 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import { getOwner, getOwnerByUsername, insertOwner } from '@/db/owner';
+import { getOwner, getOwnerByUsername, insertOwner, updatePassword } from '@/db/owner';
 import {
   clearSession,
   createSalt,
@@ -27,6 +27,8 @@ type AuthState = {
   // Re-checks the logged-in owner's password before a risky action
   // (deleting a customer, adding a correction).
   verifyPassword: (password: string) => Promise<boolean>;
+  // Settings → Change password. Returns false if the current password is wrong.
+  changePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -96,9 +98,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return passwordMatches(password, owner);
   }
 
+  async function changePassword(currentPassword: string, newPassword: string): Promise<boolean> {
+    if (ownerId === null || !(await verifyPassword(currentPassword))) {
+      return false;
+    }
+    // A brand-new salt every time the password changes.
+    const salt = createSalt();
+    await updatePassword(db, ownerId, await hashPassword(newPassword, salt), salt);
+    return true;
+  }
+
   return (
     <AuthContext.Provider
-      value={{ loading, ownerExists, ownerId, signUp, logIn, logOut, verifyPassword }}
+      value={{ loading, ownerExists, ownerId, signUp, logIn, logOut, verifyPassword, changePassword }}
     >
       {children}
     </AuthContext.Provider>

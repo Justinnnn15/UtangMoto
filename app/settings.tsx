@@ -1,11 +1,14 @@
-// Settings screen (brief screen 8). Store name, change password and
-// backup/restore come in milestone 9.
+// Settings screen (brief screen 8): store name, change password, back up
+// data, restore from backup, and log out. Each part is its own small
+// component in src/components.
 
 import { Stack } from 'expo-router';
 
 import AppButton from '@/components/AppButton';
-import PlaceholderText from '@/components/PlaceholderText';
+import BackupSettings from '@/components/BackupSettings';
+import ChangePasswordSettings from '@/components/ChangePasswordSettings';
 import Screen from '@/components/Screen';
+import StoreNameSettings from '@/components/StoreNameSettings';
 import { useAuth } from '@/lib/AuthContext';
 
 export default function SettingsScreen() {
@@ -14,7 +17,9 @@ export default function SettingsScreen() {
   return (
     <Screen scroll>
       <Stack.Screen options={{ title: 'Settings' }} />
-      <PlaceholderText>Store name, password and backup options come in milestone 9.</PlaceholderText>
+      <StoreNameSettings />
+      <ChangePasswordSettings />
+      <BackupSettings />
 
       {/* logOut() forgets the saved session. The layout's Stack.Protected
           rules then close every customer screen and show Log in, so the

@@ -208,6 +208,34 @@ export function validateCorrectionForm(
   };
 }
 
+// --- Settings ---
+
+export function validateStoreName(storeName: string): string | undefined {
+  return storeName.trim() === '' ? 'Store name is required.' : undefined;
+}
+
+export type ChangePasswordInput = {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+};
+
+export function validateChangePassword(
+  input: ChangePasswordInput,
+): FormErrors<keyof ChangePasswordInput> {
+  const errors: FormErrors<keyof ChangePasswordInput> = {};
+  if (input.currentPassword === '') {
+    errors.currentPassword = 'Enter your current password.';
+  }
+  if (input.newPassword.length < MIN_PASSWORD_LENGTH) {
+    errors.newPassword = `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+  }
+  if (input.confirmPassword !== input.newPassword) {
+    errors.confirmPassword = 'Passwords do not match.';
+  }
+  return errors;
+}
+
 // True when a validate function found no problems.
 export function hasNoErrors(errors: object): boolean {
   return Object.keys(errors).length === 0;
