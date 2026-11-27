@@ -48,6 +48,11 @@ export async function insertPayment(db: SQLiteDatabase, input: NewPayment): Prom
   return paymentId;
 }
 
+// One payment, or null if it doesn't exist (for the entry details screen).
+export async function getPayment(db: SQLiteDatabase, id: number): Promise<Payment | null> {
+  return db.getFirstAsync<Payment>('SELECT * FROM payment WHERE id = ?;', [id]);
+}
+
 // All payments of one customer, newest first.
 export async function listPaymentsForCustomer(
   db: SQLiteDatabase,

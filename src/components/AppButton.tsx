@@ -9,9 +9,10 @@ import { colors, fontSize, MIN_TAP_SIZE, radius, spacing } from '@/lib/theme';
 type Props = {
   label: string;
   onPress: () => void;
-  // "primary" = filled green button for the main action on a screen.
-  // "secondary" = outlined button for other actions.
-  variant?: 'primary' | 'secondary';
+  // "primary"   = filled green button for the main action on a screen.
+  // "secondary" = green outline, for other actions.
+  // "danger"    = red outline, for actions that delete something.
+  variant?: 'primary' | 'secondary' | 'danger';
   disabled?: boolean;
 };
 
@@ -21,8 +22,6 @@ export default function AppButton({
   variant = 'primary',
   disabled = false,
 }: Props) {
-  const isPrimary = variant === 'primary';
-
   return (
     <Pressable
       onPress={onPress}
@@ -30,17 +29,15 @@ export default function AppButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
-      // The style function gets "pressed" so the button darkens while held.
+      // The style function gets "pressed" so the button fades while held.
       style={({ pressed }) => [
         styles.base,
-        isPrimary ? styles.primary : styles.secondary,
+        buttonStyles[variant],
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}
     >
-      <Text style={[styles.label, isPrimary ? styles.primaryLabel : styles.secondaryLabel]}>
-        {label}
-      </Text>
+      <Text style={[styles.label, labelStyles[variant]]}>{label}</Text>
     </Pressable>
   );
 }
@@ -54,14 +51,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  primary: {
-    backgroundColor: colors.primary,
-  },
-  secondary: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.primary,
-  },
   pressed: {
     opacity: 0.8,
   },
@@ -73,10 +62,17 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textAlign: 'center',
   },
-  primaryLabel: {
-    color: colors.onPrimary,
-  },
-  secondaryLabel: {
-    color: colors.primary,
-  },
+});
+
+// One box style and one text style per variant.
+const buttonStyles = StyleSheet.create({
+  primary: { backgroundColor: colors.primary },
+  secondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary },
+  danger: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.danger },
+});
+
+const labelStyles = StyleSheet.create({
+  primary: { color: colors.onPrimary },
+  secondary: { color: colors.primary },
+  danger: { color: colors.danger },
 });

@@ -21,6 +21,20 @@ export function nowTimestamp(): string {
   return new Date().toISOString();
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// '2026-11-27' -> 'Nov 27, 2026' (the display format in CLAUDE.md).
+export function formatDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  return `${MONTHS[month - 1]} ${day}, ${year}`;
+}
+
+// A saved timestamp (created_at) -> the phone's local date, 'YYYY-MM-DD'.
+// Used for corrections, which have no separate date column.
+export function localDateOf(timestamp: string): string {
+  return todayISO(new Date(timestamp));
+}
+
 // True if the text is a real calendar date in 'YYYY-MM-DD' form.
 // '2026-02-30' is rejected because February has no 30th.
 export function isValidISODate(text: string): boolean {
