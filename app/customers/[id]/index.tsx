@@ -5,7 +5,7 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 
 import AppButton from '@/components/AppButton';
 import CustomerAvatar from '@/components/CustomerAvatar';
@@ -13,10 +13,10 @@ import EmptyState from '@/components/EmptyState';
 import InfoRow from '@/components/InfoRow';
 import LogEntryRow from '@/components/LogEntryRow';
 import MoneyText from '@/components/MoneyText';
+import PasswordConfirmModal from '@/components/PasswordConfirmModal';
 import Screen from '@/components/Screen';
 import { listCorrectionsForCustomer } from '@/db/corrections';
 import { deleteCustomer, getCustomerSummary, type CustomerSummary } from '@/db/customers';
-import { addSampleUtangAndPayment, addSampleZeroingCorrection } from '@/db/devSamples';
 import { listPaymentsForCustomer } from '@/db/payments';
 import { listUtangForCustomer } from '@/db/utang';
 import { formatDate } from '@/lib/dates';
@@ -34,6 +34,8 @@ export default function CustomerProfileScreen() {
   const [customer, setCustomer] = useState<CustomerSummary | null | undefined>(undefined);
   const [log, setLog] = useState<LogEntry[]>([]);
   const [actionError, setActionError] = useState<string | null>(null);
+  // true while the "enter your password to delete" pop-up is open
+  const [deleteAsked, setDeleteAsked] = useState(false);
 
   // Reads the customer and their whole log from the database.
   const load = useCallback(async () => {
@@ -82,22 +84,9 @@ export default function CustomerProfileScreen() {
   // Business rule in CLAUDE.md: a customer who still owes can't be deleted.
   const canDelete = customer.balanceCents === 0;
 
-  function confirmDelete() {
-    if (!customer) {
-      return;
-    }
-    // Android's own pop-up. Nothing is deleted unless "Delete" is pressed.
-    Alert.alert(
-      'Delete customer?',
-      `This permanently deletes ${customer.name} and their whole log, photo and signatures. This cannot be undone.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: deleteNow },
-      ],
-    );
-  }
-
+  // Runs only after PasswordConfirmModal has checked the owner's password.
   async function deleteNow() {
+    setDeleteAsked(false);
     setActionError(null);
     try {
       // deleteCustomer checks the balance again, in case it changed.
@@ -149,34 +138,8 @@ export default function CustomerProfileScreen() {
     </View>
   );
 
-  // TEMPORARY (milestone 5): sample data buttons, development only.
-  // TODO (milestone 6): remove these and src/db/devSamples.ts.
-  async function runSample(add: (database: typeof db, customerId: number) => Promise<void>) {
-    setActionError(null);
-    try {
-      await add(db, customerId);
-      await load();
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : 'Could not add sample data.');
-    }
-  }
-
   const footer = (
     <View style={styles.footer}>
-      {__DEV__ ? (
-        <>
-          <AppButton
-            label="Add sample utang + payment (testing)"
-            variant="secondary"
-            onPress={() => runSample(addSampleUtangAndPayment)}
-          />
-          <AppButton
-            label="Add sample correction to ₱0.00 (testing)"
-            variant="secondary"
-            onPress={() => runSample(addSampleZeroingCorrection)}
-          />
-        </>
-      ) : null}
       {actionError ? (
         <Text style={styles.error} accessibilityLiveRegion="polite">
           {actionError}
@@ -185,7 +148,7 @@ export default function CustomerProfileScreen() {
       <AppButton
         label="Delete customer"
         variant="danger"
-        onPress={confirmDelete}
+        onPress={() => setDeleteAsked(true)}
         disabled={!canDelete}
       />
       {!canDelete ? (
@@ -224,6 +187,18 @@ export default function CustomerProfileScreen() {
             }
           />
         )}
+      />
+
+      {/* Deleting removes signed records, so the owner must type their
+          password first (same as corrections). */}
+      <PasswordConfirmModal
+        visible={deleteAsked}
+        title="Delete customer?"
+        message={`This permanently deletes ${customer.name} and their whole log, photo and signatures. This cannot be undone.`}
+        confirmLabel="Delete customer"
+        danger
+        onCancel={() => setDeleteAsked(false)}
+        onConfirmed={deleteNow}
       />
     </Screen>
   );

@@ -30,6 +30,28 @@ export async function savePhoto(sourceUri: string): Promise<string> {
   return `photos/${name}`;
 }
 
+// Saves a signature from the signature pad as a PNG file. The pad gives a
+// "data URL": 'data:image/png;base64,' followed by the picture as base64
+// text. Returns the new relative path, e.g. 'signatures/utang-1732...png'.
+export async function saveSignature(
+  dataUrl: string,
+  kind: 'utang' | 'payment',
+): Promise<string> {
+  const folder = new Directory(Paths.document, 'signatures');
+  if (!folder.exists) {
+    folder.create({ intermediates: true });
+  }
+
+  // Keep only the base64 part after the comma.
+  const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+  const name = `${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.png`;
+
+  const file = new File(folder, name);
+  file.create();
+  await file.write(base64, { encoding: 'base64' });
+  return `signatures/${name}`;
+}
+
 // Deletes a saved file. A missing file is fine (nothing to delete), and a
 // failure here never stops the app: an unused file only wastes some space.
 export function deleteFile(relativePath: string): void {

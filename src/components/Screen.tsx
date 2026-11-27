@@ -15,9 +15,12 @@ type Props = {
   // Set to true for screens whose content can be taller than the phone,
   // such as forms. Lists use FlatList instead and leave this false.
   scroll?: boolean;
+  // Set to false to stop scrolling for a moment, e.g. while the customer
+  // is drawing a signature (otherwise the finger scrolls the screen).
+  scrollEnabled?: boolean;
 };
 
-export default function Screen({ children, scroll = false }: Props) {
+export default function Screen({ children, scroll = false, scrollEnabled = true }: Props) {
   // KeyboardAvoidingView measures from the top of the screen, but our
   // content starts below the header, so it needs the header's height.
   const headerHeight = useHeaderHeight();
@@ -33,6 +36,7 @@ export default function Screen({ children, scroll = false }: Props) {
           keyboardVerticalOffset={headerHeight}
         >
           <ScrollView
+            scrollEnabled={scrollEnabled}
             contentContainerStyle={styles.content}
             // Lets a tap on a button work even while the keyboard is open.
             keyboardShouldPersistTaps="handled"

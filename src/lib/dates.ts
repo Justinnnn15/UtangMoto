@@ -29,6 +29,13 @@ export function formatDate(isoDate: string): string {
   return `${MONTHS[month - 1]} ${day}, ${year}`;
 }
 
+// '2026-11-27' -> a Date at midnight on that day, in local time
+// (the date picker needs a Date object).
+export function parseISODate(isoDate: string): Date {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
 // A saved timestamp (created_at) -> the phone's local date, 'YYYY-MM-DD'.
 // Used for corrections, which have no separate date column.
 export function localDateOf(timestamp: string): string {

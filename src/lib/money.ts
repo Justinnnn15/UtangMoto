@@ -14,6 +14,30 @@ export function formatPeso(cents: number): string {
   return `${sign}₱${pesosWithCommas}.${String(centavos).padStart(2, '0')}`;
 }
 
+// Turns what the owner typed into centavos, without decimal math:
+// '12' -> 1200, '12.5' -> 1250, '1,250.00' -> 125000.
+// Returns null for anything that isn't a valid amount ('', 'abc', '-5',
+// '1.234' with more than 2 decimals).
+export function parsePesoToCents(text: string): number | null {
+  const cleaned = text.trim().replace(/,/g, '');
+  // digits, then optionally a dot and 1 or 2 more digits
+  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(cleaned);
+  if (!match) {
+    return null;
+  }
+  const pesos = Number(match[1]);
+  // '5' after the dot means 50 centavos, so pad it to two digits.
+  const centavos = Number((match[2] ?? '').padEnd(2, '0'));
+  return pesos * 100 + centavos;
+}
+
+// Turns a typed quantity into a whole number: '3' -> 3.
+// Returns null for '', '0.5', '-1', 'abc'.
+export function parseQuantity(text: string): number | null {
+  const cleaned = text.trim();
+  return /^\d+$/.test(cleaned) ? Number(cleaned) : null;
+}
+
 // Line total for one item row: quantity x unit price.
 export function lineTotalCents(quantity: number, unitPriceCents: number): number {
   return quantity * unitPriceCents;

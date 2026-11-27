@@ -30,7 +30,8 @@
           "photosPermission": "UtangMoto lets you choose a customer photo from your gallery.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true

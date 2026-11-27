@@ -24,6 +24,9 @@ type AuthState = {
   signUp: (input: { storeName: string; username: string; password: string }) => Promise<void>;
   logIn: (username: string, password: string) => Promise<boolean>;
   logOut: () => Promise<void>;
+  // Re-checks the logged-in owner's password before a risky action
+  // (deleting a customer, adding a correction).
+  verifyPassword: (password: string) => Promise<boolean>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -85,8 +88,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setOwnerId(null);
   }
 
+  async function verifyPassword(password: string): Promise<boolean> {
+    const owner = await getOwner(db);
+    if (owner === null || owner.id !== ownerId) {
+      return false;
+    }
+    return passwordMatches(password, owner);
+  }
+
   return (
-    <AuthContext.Provider value={{ loading, ownerExists, ownerId, signUp, logIn, logOut }}>
+    <AuthContext.Provider
+      value={{ loading, ownerExists, ownerId, signUp, logIn, logOut, verifyPassword }}
+    >
       {children}
     </AuthContext.Provider>
   );

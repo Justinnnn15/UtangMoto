@@ -1,6 +1,6 @@
 // Tests for the date helpers. Run with: npm test
 
-import { formatDate, isValidISODate, todayISO } from './dates';
+import { formatDate, isValidISODate, parseISODate, todayISO } from './dates';
 
 // Run these tests in Philippine time, whatever the computer's own setting.
 process.env.TZ = 'Asia/Manila';
@@ -39,4 +39,10 @@ describe('formatDate', () => {
     expect(formatDate('2026-11-27')).toBe('Nov 27, 2026');
     expect(formatDate('2027-01-05')).toBe('Jan 5, 2027');
   });
+});
+
+test('parseISODate gives local midnight, and todayISO turns it back', () => {
+  const date = parseISODate('2026-12-05');
+  expect(date.getHours()).toBe(0);
+  expect(todayISO(date)).toBe('2026-12-05');
 });

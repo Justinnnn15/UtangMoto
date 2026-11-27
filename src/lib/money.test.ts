@@ -1,6 +1,13 @@
 // Tests for the money helpers. Run with: npm test
 
-import { formatPeso, isPositiveWholeNumber, itemsTotalCents, lineTotalCents } from './money';
+import {
+  formatPeso,
+  isPositiveWholeNumber,
+  itemsTotalCents,
+  lineTotalCents,
+  parsePesoToCents,
+  parseQuantity,
+} from './money';
 
 test('line total is quantity x unit price, in centavos', () => {
   expect(lineTotalCents(3, 1250)).toBe(3750); // 3 x ₱12.50 = ₱37.50
@@ -28,4 +35,30 @@ test('formatPeso shows pesos with commas and two decimals', () => {
   expect(formatPeso(125000)).toBe('₱1,250.00');
   expect(formatPeso(123456789)).toBe('₱1,234,567.89');
   expect(formatPeso(-500)).toBe('-₱5.00');
+});
+
+test('parsePesoToCents reads typed amounts without decimal math', () => {
+  expect(parsePesoToCents('12')).toBe(1200);
+  expect(parsePesoToCents('12.5')).toBe(1250);
+  expect(parsePesoToCents('12.50')).toBe(1250);
+  expect(parsePesoToCents('0.10')).toBe(10);
+  expect(parsePesoToCents(' 1,250.00 ')).toBe(125000);
+  expect(parsePesoToCents('0')).toBe(0); // a valid number; the form then says "more than 0"
+});
+
+test('parsePesoToCents rejects things that are not amounts', () => {
+  expect(parsePesoToCents('')).toBeNull();
+  expect(parsePesoToCents('abc')).toBeNull();
+  expect(parsePesoToCents('-5')).toBeNull();
+  expect(parsePesoToCents('1.234')).toBeNull();
+  expect(parsePesoToCents('12.')).toBeNull();
+  expect(parsePesoToCents('1.2.3')).toBeNull();
+});
+
+test('parseQuantity only accepts whole numbers', () => {
+  expect(parseQuantity('3')).toBe(3);
+  expect(parseQuantity(' 10 ')).toBe(10);
+  expect(parseQuantity('0.5')).toBeNull();
+  expect(parseQuantity('-1')).toBeNull();
+  expect(parseQuantity('')).toBeNull();
 });
