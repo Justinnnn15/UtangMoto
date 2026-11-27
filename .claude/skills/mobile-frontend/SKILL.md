@@ -52,7 +52,7 @@ src/db/                all SQL (see the mobile-local-data skill)
   - The signature pad fills the available width, with a taller height in landscape (`width > height`).
 - Text follows the system font size: never set `allowFontScaling={false}`. Let text wrap (`flexShrink: 1`) instead of fixing heights.
 - **No horizontal scrolling** on any screen from 360 dp phones to tablets, in portrait and landscape.
-- The Android back button must behave. If a form has unsaved input, ask before leaving (`usePreventRemove` from `@react-navigation/native`, which expo-router uses).
+- The Android back button must behave. If a form has unsaved input, ask before leaving. Use the API `expo-router` offers for this in the installed SDK. Since SDK 56, app code must not import from `@react-navigation/*` packages; always import navigation APIs from `expo-router`.
 
 ## Customers home
 - Card: photo or initials, name, `MoneyText` balance, a red "Overdue" tag when overdue (the rule is in `CLAUDE.md`; the calculation comes from `src/db`).
