@@ -1,0 +1,27 @@
+// _layout.tsx — the root of the app. Every screen is shown inside this.
+// It sets up safe areas and one Stack navigator (screens slide on top of
+// each other, and the Android back button goes to the previous screen).
+
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { colors } from '@/lib/theme';
+
+export default function RootLayout() {
+  return (
+    // SafeAreaProvider measures the notch, status bar and gesture bar so
+    // the Screen component can keep content away from them.
+    <SafeAreaProvider>
+      <StatusBar style="light" />
+      <Stack
+        // Same header style on every screen. Each screen sets its own title.
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.primary },
+          headerTintColor: colors.onPrimary,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      />
+    </SafeAreaProvider>
+  );
+}
