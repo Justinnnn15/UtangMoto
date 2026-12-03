@@ -27,6 +27,7 @@ import {
   recoveryCodeMatches,
   saveSession,
 } from './auth';
+import { confirmWithPhoneLock, type PhoneLockResult } from './phoneLock';
 import { readStartState } from './startState';
 
 export type ResetResult = 'ok' | 'wrong-code' | 'no-code-set-up';
@@ -51,6 +52,9 @@ type AuthState = {
   // Log in → Forgot password: sets a new password if the recovery code is
   // right, then makes a new recovery code (the used one stops working).
   resetPasswordWithCode: (recoveryCode: string, newPassword: string) => Promise<ResetResult>;
+  // Log in → Forgot password → Use phone lock: the phone's own lock
+  // (fingerprint / PIN) must be unlocked first. Then the same as above.
+  resetPasswordWithPhoneLock: (newPassword: string) => Promise<PhoneLockResult>;
   // Settings → Recovery code: returns the new code, or null if the
   // current password is wrong.
   makeNewRecoveryCode: (currentPassword: string) => Promise<string | null>;
@@ -166,13 +170,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!(await recoveryCodeMatches(recoveryCode, owner))) {
       return 'wrong-code';
     }
-    const salt = createSalt();
-    await updatePassword(db, owner.id, await hashPassword(newPassword, salt), salt);
-    // The used code is replaced right away, and the new one is shown next.
-    const newCode = await saveNewRecoveryCode(owner.id);
-    setPendingOwnerId(owner.id);
-    setPendingRecoveryCode(newCode);
+    await setNewPasswordAndCode(owner.id, newPassword);
     return 'ok';
+  }
+
+  async function resetPasswordWithPhoneLock(newPassword: string): Promise<PhoneLockResult> {
+    const owner = await getOwner(db);
+    if (owner === null) {
+      return 'cancelled';
+    }
+    // The password only changes if the phone says its lock was unlocked.
+    const lock = await confirmWithPhoneLock();
+    if (lock !== 'ok') {
+      return lock;
+    }
+    await setNewPasswordAndCode(owner.id, newPassword);
+    return 'ok';
+  }
+
+  // Both ways of resetting end the same: the new password is saved, and a
+  // NEW recovery code replaces the old one (it may have been lost or used)
+  // and is shown next.
+  async function setNewPasswordAndCode(id: number, newPassword: string) {
+    const salt = createSalt();
+    await updatePassword(db, id, await hashPassword(newPassword, salt), salt);
+    const newCode = await saveNewRecoveryCode(id);
+    setPendingOwnerId(id);
+    setPendingRecoveryCode(newCode);
   }
 
   async function makeNewRecoveryCode(currentPassword: string): Promise<string | null> {
@@ -196,6 +220,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         verifyPassword,
         changePassword,
         resetPasswordWithCode,
+        resetPasswordWithPhoneLock,
         makeNewRecoveryCode,
       }}
     >

@@ -2,18 +2,24 @@
 // Wrong credentials show a red error and the owner stays on this screen.
 // After a successful log-in, the layout's Stack.Protected rules move the
 // owner on to Customers automatically.
+//
+// The app has only one account, so its username is filled in already:
+// the owner usually only types the password.
 
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useEffect, useRef, useState } from 'react';
 
 import AppButton from '@/components/AppButton';
 import AuthLayout from '@/components/AuthLayout';
 import FormField from '@/components/FormField';
+import { getOwner } from '@/db/owner';
 import { useAuth } from '@/lib/AuthContext';
 import { hasNoErrors, validateLogin, type FormErrors, type LoginInput } from '@/lib/validation';
 import { createSingleFlight } from '@/lib/tapGuards';
 
 export default function LoginScreen() {
+  const db = useSQLiteContext();
   const { logIn } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -21,6 +27,17 @@ export default function LoginScreen() {
   const [checking, setChecking] = useState(false);
   // A double tap (or Enter plus a tap) runs this only once at a time.
   const runOnce = useRef(createSingleFlight()).current;
+
+  // Fill in the account's username (unless the owner already typed one).
+  useEffect(() => {
+    getOwner(db)
+      .then((owner) => {
+        if (owner) {
+          setUsername((typed) => typed || owner.username);
+        }
+      })
+      .catch(() => {}); // not filled in: the owner can still type it
+  }, [db]);
 
   async function handleLogIn() {
     const found = validateLogin({ username, password });

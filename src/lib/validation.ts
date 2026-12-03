@@ -238,25 +238,34 @@ export function validateChangePassword(
 
 // --- Forgot password (recovery code) ---
 
-export type RecoveryResetInput = {
-  recoveryCode: string;
+// A new password typed twice (Forgot password with the phone lock).
+export type NewPasswordInput = {
   newPassword: string;
   confirmPassword: string;
 };
 
-export function validateRecoveryReset(
-  input: RecoveryResetInput,
-): FormErrors<keyof RecoveryResetInput> {
-  const errors: FormErrors<keyof RecoveryResetInput> = {};
-  // 8 letters/digits; spaces and dashes don't count.
-  if (input.recoveryCode.replace(/[\s-]/g, '').length !== 8) {
-    errors.recoveryCode = 'The recovery code has 8 letters and numbers, like K7QM-3RXP.';
-  }
+export function validateNewPassword(input: NewPasswordInput): FormErrors<keyof NewPasswordInput> {
+  const errors: FormErrors<keyof NewPasswordInput> = {};
   if (input.newPassword.length < MIN_PASSWORD_LENGTH) {
     errors.newPassword = `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
   }
   if (input.confirmPassword !== input.newPassword) {
     errors.confirmPassword = 'Passwords do not match.';
+  }
+  return errors;
+}
+
+export type RecoveryResetInput = NewPasswordInput & {
+  recoveryCode: string;
+};
+
+export function validateRecoveryReset(
+  input: RecoveryResetInput,
+): FormErrors<keyof RecoveryResetInput> {
+  const errors: FormErrors<keyof RecoveryResetInput> = validateNewPassword(input);
+  // 8 letters/digits; spaces and dashes don't count.
+  if (input.recoveryCode.replace(/[\s-]/g, '').length !== 8) {
+    errors.recoveryCode = 'The recovery code has 8 letters and numbers, like K7QM-3RXP.';
   }
   return errors;
 }

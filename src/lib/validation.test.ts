@@ -6,6 +6,7 @@ import {
   validateChangePassword,
   validateCorrectionForm,
   validateLogin,
+  validateNewPassword,
   validatePaymentForm,
   validateRecoveryReset,
   validateSignUp,
@@ -194,5 +195,18 @@ describe('validateRecoveryReset (Forgot password)', () => {
     expect(errors.recoveryCode).toBeDefined();
     expect(errors.newPassword).toBeDefined();
     expect(errors.confirmPassword).toBeDefined();
+  });
+});
+
+describe('validateNewPassword (Forgot password with phone lock)', () => {
+  test('6+ characters typed the same twice pass', () => {
+    expect(hasNoErrors(validateNewPassword({ newPassword: 'new456', confirmPassword: 'new456' }))).toBe(true);
+  });
+
+  test('too short or not matching are errors; no recovery code is asked for', () => {
+    const errors = validateNewPassword({ newPassword: '123', confirmPassword: '124' });
+    expect(errors.newPassword).toBeDefined();
+    expect(errors.confirmPassword).toBeDefined();
+    expect(Object.keys(errors)).not.toContain('recoveryCode');
   });
 });
