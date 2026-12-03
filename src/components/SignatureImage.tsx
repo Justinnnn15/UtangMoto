@@ -26,7 +26,7 @@ export default function SignatureImage({ path }: Props) {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: '#FFFFFF', // signatures are dark ink, so always white
-    borderRadius: radius.md,
+    borderRadius: radius.box,
     borderWidth: 1,
     borderColor: colors.border,
     overflow: 'hidden',

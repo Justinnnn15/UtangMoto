@@ -1,5 +1,6 @@
 // Payment details screen: opened by tapping a payment in the profile log.
-// Shows the date, amount, note and the customer's signature. Read-only.
+// Shown like a small paper receipt: the amount paid, the note, and the
+// customer's signature at the bottom. Read-only.
 
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -7,13 +8,13 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 
 import EmptyState from '@/components/EmptyState';
-import InfoRow from '@/components/InfoRow';
-import MoneyText from '@/components/MoneyText';
+import { DashedRule, Receipt, ReceiptHeading, ReceiptLine } from '@/components/Receipt';
 import Screen from '@/components/Screen';
 import SignatureImage from '@/components/SignatureImage';
 import { getPayment } from '@/db/payments';
 import type { Payment } from '@/db/types';
 import { formatDate } from '@/lib/dates';
+import { formatPeso } from '@/lib/money';
 import { colors, fontSize } from '@/lib/theme';
 
 export default function PaymentDetailsScreen() {
@@ -30,38 +31,29 @@ export default function PaymentDetailsScreen() {
 
   return (
     <Screen scroll>
-      <Stack.Screen options={{ title: 'Payment details' }} />
+      <Stack.Screen options={{ title: 'Payment' }} />
       {payment === undefined ? <ActivityIndicator size="large" color={colors.primary} /> : null}
-      {payment === null ? <EmptyState title="Entry not found" /> : null}
+      {payment === null ? <EmptyState title="This entry could not be found" /> : null}
       {payment ? (
-        <>
-          <InfoRow label="Date">{formatDate(payment.date)}</InfoRow>
-          <InfoRow label="Amount paid">
-            <MoneyText cents={payment.amount_cents} style={styles.amount} />
-          </InfoRow>
-          {payment.note ? <InfoRow label="Note">{payment.note}</InfoRow> : null}
-
-          <Text style={styles.sectionTitle}>Customer signature</Text>
+        <Receipt>
+          <ReceiptHeading title="PAYMENT" right={formatDate(payment.date)} />
+          <DashedRule />
+          <ReceiptLine label="Amount paid" value={formatPeso(payment.amount_cents)} big />
+          {payment.note ? <ReceiptLine label="Note" detail={payment.note} /> : null}
+          <DashedRule />
+          <Text style={styles.signLabel}>Customer signature</Text>
           <SignatureImage path={payment.signature_path} />
-          <Text style={styles.locked}>
-            Signed entries are locked. To fix a mistake, add a correction.
-          </Text>
-        </>
+          <Text style={styles.locked}>Signed and locked. To fix a mistake, add a correction.</Text>
+        </Receipt>
       ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  amount: {
-    fontSize: fontSize.heading,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  sectionTitle: {
-    fontSize: fontSize.title,
-    fontWeight: '600',
-    color: colors.text,
+  signLabel: {
+    fontSize: fontSize.small,
+    color: colors.textMuted,
   },
   locked: {
     fontSize: fontSize.small,

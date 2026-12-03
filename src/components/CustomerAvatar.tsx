@@ -1,5 +1,5 @@
 // CustomerAvatar.tsx — a round customer photo, or the customer's initials
-// in a green circle when there is no photo.
+// in a plain paper-colored circle when there is no photo.
 
 import { Image, StyleSheet, Text, View } from 'react-native';
 
@@ -38,12 +38,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.border,
   },
   initialsCircle: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.tagBackground, // quiet, so the list isn't full of green dots
     alignItems: 'center',
     justifyContent: 'center',
   },
   initials: {
-    color: colors.onPrimary,
+    color: colors.text,
     fontWeight: '700',
   },
 });

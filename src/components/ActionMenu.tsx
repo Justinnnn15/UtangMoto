@@ -79,8 +79,8 @@ const styles = StyleSheet.create({
   sheet: {
     maxHeight: '85%', // with big fonts the list scrolls instead of overflowing
     backgroundColor: colors.background,
-    borderTopLeftRadius: radius.md * 2,
-    borderTopRightRadius: radius.md * 2,
+    borderTopLeftRadius: radius.box,
+    borderTopRightRadius: radius.box,
     paddingTop: spacing.lg,
     paddingHorizontal: spacing.md,
   },

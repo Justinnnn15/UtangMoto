@@ -1,5 +1,6 @@
 // ChoiceButtons.tsx — a row of buttons where exactly one can be picked
-// (like radio buttons). The picked one is filled green.
+// (like radio buttons). The picked one gets a green border, a light green
+// fill and a ✓, so it is clear without relying on color alone.
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -42,7 +43,7 @@ export default function ChoiceButtons<Value extends string>({
               style={[styles.option, selected && styles.optionSelected]}
             >
               <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
-                {option.label}
+                {selected ? `✓ ${option.label}` : option.label}
               </Text>
             </Pressable>
           );
@@ -79,22 +80,24 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.md,
+    borderRadius: radius.box,
     borderWidth: 1,
-    borderColor: colors.primary,
+    borderColor: colors.border,
     backgroundColor: colors.surface,
   },
   optionSelected: {
-    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+    borderWidth: 2,
+    backgroundColor: colors.highlight,
   },
   optionText: {
     fontSize: fontSize.body,
-    fontWeight: '600',
-    color: colors.primary,
+    color: colors.text,
     textAlign: 'center',
   },
   optionTextSelected: {
-    color: colors.onPrimary,
+    fontWeight: '700',
+    color: colors.primary,
   },
   error: {
     fontSize: fontSize.small,

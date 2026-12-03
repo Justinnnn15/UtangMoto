@@ -33,15 +33,18 @@ export default function PhotoPicker({ name, photoUri, onChange }: Props) {
 
   async function takePhoto() {
     setMessage(null);
-    // The camera needs the owner's permission. We ask only when they tap.
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) {
-      setCameraBlocked(true);
-      setMessage('Camera permission is off. Turn it on in the phone settings to take photos.');
-      return;
-    }
-    setCameraBlocked(false);
     try {
+      // The camera needs the owner's permission. We ask only when they tap.
+      // (Inside try: asking can itself fail on some phones.)
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        setCameraBlocked(true);
+        setMessage(
+          'Camera permission is off. Turn it on in the phone settings, or choose a photo from the gallery.',
+        );
+        return;
+      }
+      setCameraBlocked(false);
       const result = await ImagePicker.launchCameraAsync(PICKER_OPTIONS);
       // "canceled" means the owner closed the camera without a photo.
       if (!result.canceled) {

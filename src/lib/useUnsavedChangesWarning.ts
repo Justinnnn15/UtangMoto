@@ -9,10 +9,16 @@
 import { usePreventRemove } from 'expo-router';
 import { Alert } from 'react-native';
 
+// The two buttons in the warning. Forms use the defaults; the recovery
+// code screen uses "Stay" / "Leave anyway".
+export type WarningButtons = { stay: string; leave: string };
+const FORM_BUTTONS: WarningButtons = { stay: 'Keep editing', leave: 'Discard' };
+
 export function useUnsavedChangesWarning(
   hasUnsavedChanges: boolean,
   title = 'Discard changes?',
   message = 'What you typed has not been saved. If you leave now, it will be lost.',
+  buttons: WarningButtons = FORM_BUTTONS,
 ): () => void {
   // While hasUnsavedChanges is true, leaving the screen is blocked and the
   // callback below runs instead.
@@ -25,8 +31,8 @@ export function useUnsavedChangesWarning(
   //   disablePrevention() -> switch the block off (returned by usePreventRemove)
   const disablePrevention = usePreventRemove(hasUnsavedChanges, ({ repeat }) => {
     Alert.alert(title, message, [
-      { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: repeat },
+      { text: buttons.stay, style: 'cancel' },
+      { text: buttons.leave, style: 'destructive', onPress: repeat },
     ]);
   });
 

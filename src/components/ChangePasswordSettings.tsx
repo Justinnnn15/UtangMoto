@@ -1,7 +1,7 @@
 // ChangePasswordSettings.tsx — Settings → Change password. The current
 // password must be right; the new one follows the same rules as sign-up.
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { useAuth } from '@/lib/AuthContext';
 import {
@@ -10,6 +10,7 @@ import {
   type ChangePasswordInput,
   type FormErrors,
 } from '@/lib/validation';
+import { createSingleFlight } from '@/lib/tapGuards';
 import AppButton from './AppButton';
 import FormField from './FormField';
 import StatusText from './StatusText';
@@ -22,6 +23,8 @@ export default function ChangePasswordSettings() {
   const [errors, setErrors] = useState<FormErrors<keyof ChangePasswordInput>>({});
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // A double tap (or Enter plus a tap) runs this only once at a time.
+  const runOnce = useRef(createSingleFlight()).current;
 
   async function save() {
     setStatus(null);
@@ -84,7 +87,7 @@ export default function ChangePasswordSettings() {
       <AppButton
         label={saving ? 'Changing...' : 'Change password'}
         variant="primary"
-        onPress={save}
+        onPress={() => runOnce(save)}
         disabled={saving}
       />
     </>

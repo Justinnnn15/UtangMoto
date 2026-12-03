@@ -26,13 +26,13 @@ Install packages with `npx expo install <package>` so versions match the SDK.
 
 Sign up and Log in share one layout (`AuthLayout`): app icon, "UtangMoto", a short subtitle, the fields in one card, the main button full-width below and secondary links under it. Every password field (including the password pop-ups) has an eye button to show/hide the password, labelled "Show password" / "Hide password" for screen readers; it starts hidden and goes back to hidden when the owner leaves the screen.
 
-1. **Sign up** (shown ONLY on the very first launch, when no owner account exists; never again after that, not after logging out or restoring): store name, username, password, confirm password. Then the **recovery code** screen: a one-time 8-character code (e.g. `K7QM-3RXP`, no look-alike characters) shown large in two groups, with **Copy** and **Share** buttons and one plain explanation; the owner must tick "I have written down or saved my recovery code" before Continue logs them in. The same view (`RecoveryCodeView`) is used after Forgot password and in Settings → Recovery code.
+1. **Sign up** (shown ONLY on the very first launch, when no owner account exists; never again after that, not after logging out or restoring): store name, username, password, confirm password. Then the **recovery code** screen: a one-time 8-character code (e.g. `K7QM-3RXP`, no look-alike characters) shown large in two groups, with **Copy** and **Share** buttons and one plain explanation; the owner must tick "I have written down or saved my recovery code" before Continue logs them in. The same view (`RecoveryCodeView`) is used after Forgot password and in Settings → Recovery code. Going back without Continue asks "You haven't saved your new code. Leave anyway?"
 2. **Log in**: username and password. Wrong credentials show a red error and stay on the screen. No "Create account" link. A **Forgot password?** button opens a screen where the owner enters their recovery code and a new password twice; the used code is replaced and the new code is shown (same recovery code screen). Works with no internet.
-3. **Customers (Home)**: list of customer cards (photo or initials, name, balance, red "Overdue" tag when overdue). Search by name. Sort by name, biggest balance, overdue first, or newest first; ties always fall back to name (A–Z). The sort applies to search results and stays chosen while the app is open. The list reloads and re-sorts every time the screen comes back into view; after adding a customer it scrolls to the new card and briefly highlights it. Floating + button to add a customer. Empty state message when there are no customers. Settings button in the header.
+3. **Customers (Home)**: a plain list of customer rows with thin dividers (photo or initials, name on the left with a small red "Overdue" tag when overdue, balance right-aligned). Search by name. Sort by name, biggest balance, overdue first, or newest first; ties always fall back to name (A–Z). The sort applies to search results and stays chosen while the app is open. The list reloads and re-sorts every time the screen comes back into view; after adding a customer it scrolls to the new row and briefly highlights it. Floating + button to add a customer. Empty state message when there are no customers. Settings button in the header.
 4. **Add / edit customer**: name (required), address (required), photo (optional: Take photo or Choose from gallery). Photo can also be added or changed later from the profile.
 5. **Customer profile**, kept short so the log shows without scrolling:
    - Small header: photo on the left, name and address beside it.
-   - One balance card: current balance (large), nearest promised pay date, red Overdue tag if late.
+   - The balance block between two thin rules: current balance (large), "Promised to pay by" date, red Overdue tag if late.
    - Two main buttons side by side (stacking when narrow): **New utang** (filled) and **Record payment** (outlined).
    - A **⋮** menu at the top right with **Edit customer**, **Add correction** and **Delete customer**. Delete is turned off (with the reason) unless the balance is ₱0.00, and asks for the owner password.
    - The log of all utang, payments and corrections, newest first, each with date and amount; tapping an utang or payment opens its details (items, signature image).
@@ -76,6 +76,15 @@ Migrations are append-only (`src/db/schema.ts`, tracked with `PRAGMA user_versio
 - Required fields left empty, a quantity or price of 0 or less, a payment above the balance, or a promised date in the past show a red error message under the field and block saving.
 - Username must be unique; password at least 6 characters; confirm password must match.
 - A recovery code has 8 letters/digits; case, spaces and the dash don't matter.
+
+## Look (src/lib/theme.ts)
+
+- A store owner's utang notebook, made digital: warm off-white paper, dark text, thin ruled lines between rows. No gradients, emojis, decorative icons or a card around every item.
+- Green is the only accent color. Red is used only for Overdue and errors. Every text/background pair has a contrast of at least 4.5:1.
+- Money uses tabular (fixed-width) digits (`MoneyText`, `moneyText`) so amounts line up; balances are the most important text on each screen.
+- The customer log reads like notebook lines (date left, amount right). Utang and payment details look like a small paper receipt (`Receipt`: item lines, dashed divider, total, signature at the bottom).
+- One spacing scale, one corner radius (`radius.box`), one main (filled) button per screen. Short, plain labels.
+- Every button guards against double taps (`src/lib/tapGuards.ts`), so nothing is saved or opened twice.
 
 ## Responsive layout (required)
 

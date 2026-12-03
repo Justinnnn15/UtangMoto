@@ -30,6 +30,17 @@ export function recoveryCodeShareMessage(code: string): string {
   );
 }
 
+// The warning shown when the owner presses back on the recovery code
+// screen without pressing Continue. The new code is already active (the
+// old one no longer works) and can never be shown again.
+export const RECOVERY_LEAVE_WARNING = {
+  title: "You haven't saved your new code",
+  message:
+    'Leave anyway? This code is already active and cannot be shown again. ' +
+    'Without it, you cannot reset a forgotten password.',
+  buttons: { stay: 'Stay', leave: 'Leave anyway' },
+};
+
 // What TalkBack reads: one character at a time, so 'K7QM' is not read
 // as a word. 'K7QM-3RXP' -> 'K 7 Q M, 3 R X P'.
 export function recoveryCodeSpoken(code: string): string {

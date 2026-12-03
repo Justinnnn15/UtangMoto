@@ -2,7 +2,7 @@
 // Used by Add customer now, and by Edit customer in a later milestone.
 // The form checks the fields; the screen decides what Save does.
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import { colors, fontSize } from '@/lib/theme';
@@ -12,6 +12,7 @@ import {
   type CustomerFormInput,
   type FormErrors,
 } from '@/lib/validation';
+import { createSingleFlight } from '@/lib/tapGuards';
 import AppButton from './AppButton';
 import FormField from './FormField';
 import PhotoPicker from './PhotoPicker';
@@ -38,6 +39,8 @@ export default function CustomerForm({ initialValues = EMPTY, submitLabel, onSav
   const [errors, setErrors] = useState<FormErrors<keyof CustomerFormInput>>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // A double tap (or Enter plus a tap) runs this only once at a time.
+  const runOnce = useRef(createSingleFlight()).current;
 
   async function handleSave() {
     const found = validateCustomer({ name, address });
@@ -83,7 +86,7 @@ export default function CustomerForm({ initialValues = EMPTY, submitLabel, onSav
           {saveError}
         </Text>
       ) : null}
-      <AppButton label={saving ? 'Saving...' : submitLabel} onPress={handleSave} disabled={saving} />
+      <AppButton label={saving ? 'Saving...' : submitLabel} onPress={() => runOnce(handleSave)} disabled={saving} />
     </>
   );
 }

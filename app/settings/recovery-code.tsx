@@ -3,7 +3,7 @@
 // password. The old code stops working as soon as a new one is made.
 
 import { router, Stack } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import AppButton from '@/components/AppButton';
@@ -12,6 +12,7 @@ import RecoveryCodeView from '@/components/RecoveryCodeView';
 import Screen from '@/components/Screen';
 import { useAuth } from '@/lib/AuthContext';
 import { colors, fontSize } from '@/lib/theme';
+import { createSingleFlight } from '@/lib/tapGuards';
 
 export default function RecoveryCodeSettingsScreen() {
   const { makeNewRecoveryCode } = useAuth();
@@ -19,6 +20,8 @@ export default function RecoveryCodeSettingsScreen() {
   const [error, setError] = useState<string | undefined>(undefined);
   const [newCode, setNewCode] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
+  // A double tap (or Enter plus a tap) runs this only once at a time.
+  const runOnce = useRef(createSingleFlight()).current;
 
   async function makeCode() {
     if (password === '') {
@@ -68,11 +71,11 @@ export default function RecoveryCodeSettingsScreen() {
             autoCapitalize="none"
             autoComplete="current-password"
             returnKeyType="done"
-            onSubmitEditing={makeCode}
+            onSubmitEditing={() => runOnce(makeCode)}
           />
           <AppButton
             label={working ? 'Making code...' : 'Show new recovery code'}
-            onPress={makeCode}
+            onPress={() => runOnce(makeCode)}
             disabled={working}
           />
         </>

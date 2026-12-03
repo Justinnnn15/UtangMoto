@@ -4,7 +4,7 @@
 // back button) closes it without doing anything.
 // Used by Delete customer now, and by corrections in milestone 7.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/lib/AuthContext';
@@ -35,6 +35,10 @@ export default function PasswordConfirmModal({
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | undefined>(undefined);
   const [checking, setChecking] = useState(false);
+  // true from the first tap until this pop-up opens again. A double tap
+  // (or Enter on the keyboard plus a tap) must not delete, restore or add
+  // a correction twice, so the second one is ignored.
+  const busy = useRef(false);
 
   // Start empty every time the pop-up opens.
   useEffect(() => {
@@ -42,23 +46,29 @@ export default function PasswordConfirmModal({
       setPassword('');
       setError(undefined);
       setChecking(false);
+      busy.current = false;
     }
   }, [visible]);
 
   async function handleConfirm() {
+    if (busy.current) {
+      return;
+    }
     if (password === '') {
       setError('Enter your password.');
       return;
     }
+    busy.current = true;
     setChecking(true);
     const ok = await verifyPassword(password).catch(() => false);
     setChecking(false);
     if (!ok) {
       setError('Wrong password.');
       setPassword('');
+      busy.current = false; // let the owner try again
       return;
     }
-    onConfirmed();
+    onConfirmed(); // runs exactly once per opening
   }
 
   return (
@@ -113,7 +123,7 @@ const styles = StyleSheet.create({
     // Never taller than the screen; the content scrolls with big fonts.
     maxHeight: '90%',
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    borderRadius: radius.box,
   },
   content: {
     padding: spacing.lg,

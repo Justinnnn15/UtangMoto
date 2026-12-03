@@ -1,7 +1,8 @@
 // Customer profile screen (brief screen 5). Kept short so the log shows
 // without scrolling:
 //   - a small header: photo on the left, name and address beside it
-//   - one balance card: balance, nearest promised date, Overdue tag
+//   - the balance, big (the most important number), with the nearest
+//     promised date and the Overdue tag
 //   - two main buttons side by side: New utang and Record payment
 //   - the log of utang, payments and corrections (newest first)
 // Less-used actions (Edit, Add correction, Delete) are in the ⋮ menu at
@@ -28,7 +29,7 @@ import { listUtangForCustomer } from '@/db/utang';
 import { formatDate } from '@/lib/dates';
 import { fileUri } from '@/lib/files';
 import { buildLog, type LogEntry } from '@/lib/log';
-import { colors, fontSize, MIN_TAP_SIZE, radius, spacing } from '@/lib/theme';
+import { colors, fontSize, MIN_TAP_SIZE, RULE_WIDTH, spacing } from '@/lib/theme';
 
 export default function CustomerProfileScreen() {
   const db = useSQLiteContext();
@@ -121,16 +122,18 @@ export default function CustomerProfileScreen() {
         </View>
       </View>
 
-      {/* One card with the numbers that matter. */}
-      <View style={styles.balanceCard}>
-        <Text style={styles.cardLabel}>Balance</Text>
+      {/* The numbers that matter, between two ruled lines. */}
+      <View style={styles.balanceBlock}>
+        <Text style={styles.balanceLabel}>Balance</Text>
         <MoneyText cents={customer.balanceCents} style={styles.balance} />
-        <Text style={styles.promised}>
-          {customer.earliestUnpaidPromisedDate
-            ? `Nearest promised date: ${formatDate(customer.earliestUnpaidPromisedDate)}`
-            : 'No unpaid utang'}
-        </Text>
-        {customer.isOverdue ? <OverdueTag /> : null}
+        <View style={styles.promisedRow}>
+          <Text style={styles.promised}>
+            {customer.earliestUnpaidPromisedDate
+              ? `Promised to pay by ${formatDate(customer.earliestUnpaidPromisedDate)}`
+              : 'Nothing owed'}
+          </Text>
+          {customer.isOverdue ? <OverdueTag /> : null}
+        </View>
       </View>
 
       {/* The two everyday actions, side by side. On a narrow screen or with
@@ -157,7 +160,9 @@ export default function CustomerProfileScreen() {
         </Text>
       ) : null}
 
-      <Text style={styles.sectionTitle}>Log</Text>
+      <Text style={styles.sectionTitle} accessibilityRole="header">
+        LOG
+      </Text>
     </View>
   );
 
@@ -185,8 +190,7 @@ export default function CustomerProfileScreen() {
         data={log}
         keyExtractor={(entry) => entry.key}
         ListHeaderComponent={header}
-        ListEmptyComponent={<Text style={styles.hint}>Nothing recorded yet.</Text>}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ListEmptyComponent={<Text style={styles.hint}>No utang or payments yet.</Text>}
         contentContainerStyle={styles.listContent}
         renderItem={({ item }) => (
           <LogEntryRow
@@ -258,7 +262,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   menuButtonText: {
-    color: colors.onPrimary,
+    color: colors.text,
     fontSize: fontSize.heading,
     fontWeight: '700',
   },
@@ -287,22 +291,27 @@ const styles = StyleSheet.create({
     fontSize: fontSize.small,
     color: colors.textMuted,
   },
-  balanceCard: {
+  balanceBlock: {
     gap: spacing.xs,
-    padding: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    paddingVertical: spacing.sm,
+    borderTopWidth: RULE_WIDTH,
+    borderBottomWidth: RULE_WIDTH,
+    borderColor: colors.rule,
   },
-  cardLabel: {
+  balanceLabel: {
     fontSize: fontSize.small,
     color: colors.textMuted,
   },
   balance: {
-    fontSize: 32,
+    fontSize: fontSize.balance,
     fontWeight: '700',
     color: colors.text,
+  },
+  promisedRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   promised: {
     fontSize: fontSize.body,
@@ -318,19 +327,22 @@ const styles = StyleSheet.create({
     flexBasis: '40%', // two per row when they fit, otherwise one per row
   },
   sectionTitle: {
-    fontSize: fontSize.title,
-    fontWeight: '600',
-    color: colors.text,
-  },
-  separator: {
-    height: spacing.sm,
+    fontSize: fontSize.small,
+    fontWeight: '700',
+    letterSpacing: 1,
+    color: colors.textMuted,
+    paddingTop: spacing.sm,
+    borderBottomWidth: RULE_WIDTH,
+    borderBottomColor: colors.rule,
+    paddingBottom: spacing.xs,
   },
   error: {
     fontSize: fontSize.body,
     color: colors.danger,
   },
   hint: {
-    fontSize: fontSize.small,
+    fontSize: fontSize.body,
     color: colors.textMuted,
+    paddingVertical: spacing.md,
   },
 });

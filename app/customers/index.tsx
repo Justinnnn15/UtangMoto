@@ -40,6 +40,7 @@ import {
 } from '@/lib/customerList';
 import { getSavedSort, saveSort, takeJustAdded } from '@/lib/customerListState';
 import { reloadOnFocus } from '@/lib/reloadOnFocus';
+import { createTapGuard } from '@/lib/tapGuards';
 import { colors, fontSize, MIN_TAP_SIZE, radius, spacing } from '@/lib/theme';
 
 // Screens at least this wide (in dp) show the list in two columns.
@@ -61,6 +62,8 @@ export default function CustomersScreen() {
   // The customer to scroll to once the list has been drawn with them in it.
   const scrollToId = useRef<number | null>(null);
   const scrollRetried = useRef(false); // retry a failed scroll only once
+  // A quick double tap on + or Settings opens the screen only once.
+  const tapGuard = useRef(createTapGuard()).current;
 
   const { width } = useWindowDimensions();
   const columns = width >= WIDE_SCREEN ? 2 : 1;
@@ -138,24 +141,24 @@ export default function CustomersScreen() {
   const listHeader = (
     <View style={styles.listHeader}>
       <FormField
-        label="Search by name"
+        label="Search"
         value={search}
         onChangeText={setSearch}
-        placeholder="Type a name"
+        placeholder="Customer name"
         autoCorrect={false}
         autoCapitalize="none"
         returnKeyType="search"
       />
-      <ChoiceButtons label="Sort by" options={SORT_OPTIONS} value={sort} onChange={changeSort} />
+      <ChoiceButtons label="Sort" options={SORT_OPTIONS} value={sort} onChange={changeSort} />
     </View>
   );
 
   // Two different empty messages: no customers at all, or none match.
   const emptyMessage =
     customers && customers.length > 0 ? (
-      <EmptyState title="No matching customers" message={`No customer name contains "${search.trim()}".`} />
+      <EmptyState title={`No one named "${search.trim()}"`} message="Check the spelling, or clear the search." />
     ) : (
-      <EmptyState title="No customers yet" message="Tap the + button to add your first customer." />
+      <EmptyState title="No customers yet" message="Tap + to write down your first customer." />
     );
 
   return (
@@ -165,7 +168,7 @@ export default function CustomersScreen() {
           title: 'Customers',
           headerRight: () => (
             <Pressable
-              onPress={() => router.push('/settings')}
+              onPress={() => tapGuard(() => router.push('/settings'))}
               accessibilityRole="button"
               accessibilityLabel="Settings"
               style={styles.headerButton}
@@ -196,8 +199,8 @@ export default function CustomersScreen() {
           numColumns={columns}
           keyExtractor={(customer) => String(customer.id)}
           renderItem={({ item }) => (
-            // Each card takes 100% or 50% of the width (no fixed pixels).
-            <View style={{ width: `${100 / columns}%`, padding: spacing.xs }}>
+            // Each row takes 100% or 50% of the width (no fixed pixels).
+            <View style={{ width: `${100 / columns}%`, paddingHorizontal: columns > 1 ? spacing.sm : 0 }}>
               <CustomerCard
                 customer={item}
                 highlighted={item.id === highlightId}
@@ -228,7 +231,7 @@ export default function CustomersScreen() {
       )}
 
       <Pressable
-        onPress={() => router.push('/customers/new')}
+        onPress={() => tapGuard(() => router.push('/customers/new'))}
         accessibilityRole="button"
         accessibilityLabel="Add customer"
         style={({ pressed }) => [styles.addButton, pressed && styles.addButtonPressed]}
@@ -250,7 +253,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerButtonText: {
-    color: colors.onPrimary,
+    color: colors.primary,
     fontSize: fontSize.body,
     fontWeight: '600',
   },
@@ -282,7 +285,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 4, // Android shadow
+    elevation: 2, // a small shadow, so it reads as floating over the list
   },
   addButtonPressed: {
     opacity: 0.8,

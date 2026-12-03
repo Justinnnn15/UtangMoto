@@ -13,6 +13,7 @@ import AppButton from '@/components/AppButton';
 import DateField from '@/components/DateField';
 import FormField from '@/components/FormField';
 import MoneyText from '@/components/MoneyText';
+import { DashedRule, Receipt, ReceiptHeading, ReceiptLine } from '@/components/Receipt';
 import Screen from '@/components/Screen';
 import SignaturePad from '@/components/SignaturePad';
 import UtangItemRow from '@/components/UtangItemRow';
@@ -20,8 +21,14 @@ import { getCustomer } from '@/db/customers';
 import { insertUtang } from '@/db/utang';
 import { formatDate, parseISODate, todayISO } from '@/lib/dates';
 import { deleteFile, saveSignature } from '@/lib/files';
-import { itemsTotalCents, lineTotalCents, parsePesoToCents, parseQuantity } from '@/lib/money';
-import { colors, fontSize, radius, spacing } from '@/lib/theme';
+import {
+  formatPeso,
+  itemsTotalCents,
+  lineTotalCents,
+  parsePesoToCents,
+  parseQuantity,
+} from '@/lib/money';
+import { colors, fontSize, RULE_WIDTH, spacing } from '@/lib/theme';
 import { useUnsavedChangesWarning } from '@/lib/useUnsavedChangesWarning';
 import { validateUtangForm, type ItemRowErrors, type ItemRowInput } from '@/lib/validation';
 
@@ -51,7 +58,9 @@ export default function NewUtangScreen() {
   const [drawing, setDrawing] = useState(false);
 
   useEffect(() => {
-    getCustomer(db, customerId).then((customer) => setCustomerName(customer?.name ?? ''));
+    getCustomer(db, customerId)
+      .then((customer) => setCustomerName(customer?.name ?? ''))
+      .catch(() => setCustomerName('')); // the name is only a label; the form still works
   }, [db, customerId]);
 
   // Anything typed or chosen yet? Then going back asks before discarding.
@@ -120,17 +129,22 @@ export default function NewUtangScreen() {
     return (
       <Screen scroll scrollEnabled={!drawing}>
         <Stack.Screen options={{ title: 'Customer signature' }} />
-        {/* A short summary, so the customer knows what they are signing. */}
-        <View style={styles.summary}>
-          <Text style={styles.summaryText}>{`${customerName} takes on credit:`}</Text>
+        {/* The receipt the customer is signing for. */}
+        <Receipt>
+          <ReceiptHeading title="UTANG" right={formatDate(todayISO())} />
+          {customerName ? <Text style={styles.summaryText}>{customerName}</Text> : null}
           {items.map((item, index) => (
-            <Text key={index} style={styles.summaryText}>
-              {`• ${item.quantity} × ${item.itemName}`}
-            </Text>
+            <ReceiptLine
+              key={index}
+              label={item.itemName}
+              detail={`${item.quantity} × ${formatPeso(item.unitPriceCents)}`}
+              value={formatPeso(lineTotalCents(item.quantity, item.unitPriceCents))}
+            />
           ))}
-          <MoneyText cents={itemsTotalCents(items)} style={styles.summaryTotal} />
-          <Text style={styles.summaryText}>{`Promised to pay by ${formatDate(promisedDate!)}`}</Text>
-        </View>
+          <DashedRule />
+          <ReceiptLine label="Total" value={formatPeso(itemsTotalCents(items))} big />
+          <ReceiptLine label="Promised to pay by" value={formatDate(promisedDate!)} />
+        </Receipt>
 
         <SignaturePad saveLabel="Save utang" onSave={saveUtang} onDrawingChange={setDrawing} />
         <AppButton label="Back to items" variant="secondary" onPress={() => setStep('items')} />
@@ -160,7 +174,7 @@ export default function NewUtangScreen() {
       />
 
       <View style={styles.totalRow}>
-        <Text style={styles.totalLabel}>Grand total</Text>
+        <Text style={styles.totalLabel}>Total</Text>
         <MoneyText cents={runningTotal} style={styles.totalValue} />
       </View>
 
@@ -189,6 +203,9 @@ const styles = StyleSheet.create({
     fontSize: fontSize.title,
     fontWeight: '600',
     color: colors.text,
+    paddingBottom: spacing.sm,
+    borderBottomWidth: RULE_WIDTH,
+    borderBottomColor: colors.rule,
   },
   totalRow: {
     flexDirection: 'row',
@@ -196,11 +213,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: spacing.sm,
-    padding: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    paddingVertical: spacing.sm,
+    borderTopWidth: 2, // a double-weight line, like under a sum on paper
+    borderTopColor: colors.text,
   },
   totalLabel: {
     fontSize: fontSize.title,
@@ -212,21 +227,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.text,
   },
-  summary: {
-    gap: spacing.xs,
-    padding: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
   summaryText: {
     fontSize: fontSize.body,
-    color: colors.text,
-  },
-  summaryTotal: {
-    fontSize: fontSize.heading,
-    fontWeight: '700',
     color: colors.text,
   },
 });

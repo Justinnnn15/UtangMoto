@@ -18,8 +18,8 @@ const styles = StyleSheet.create({
   tag: {
     alignSelf: 'flex-start', // only as wide as the word
     paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radius.sm,
+    paddingVertical: 0,
+    borderRadius: radius.box,
     backgroundColor: colors.danger,
   },
   text: {

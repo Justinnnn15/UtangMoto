@@ -1,13 +1,22 @@
-// LogEntryRow.tsx — one line in a customer's log: an utang, a payment or a
-// correction, with its date and amount. Utang and payments can be tapped to
-// see their details; corrections show their reason right in the row.
+// LogEntryRow.tsx — one line in a customer's log, like a line in the paper
+// utang notebook:
+//
+//   Nov 27, 2026   Utang                     + ₱125.00 ›
+//                  2 kg rice, note...
+//   ───────────────────────────────────────────────────── (thin rule)
+//
+// The date is on the left, the amount on the right (fixed-width digits, so
+// amounts line up). Utang and payments can be tapped to see their receipt;
+// corrections show their reason right in the row.
 
+import { useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatDate } from '@/lib/dates';
 import type { LogEntry } from '@/lib/log';
 import { formatPeso } from '@/lib/money';
-import { colors, fontSize, MIN_TAP_SIZE, radius, spacing } from '@/lib/theme';
+import { createTapGuard } from '@/lib/tapGuards';
+import { colors, fontSize, MIN_TAP_SIZE, moneyText, RULE_WIDTH, spacing } from '@/lib/theme';
 
 type Props = {
   entry: LogEntry;
@@ -32,35 +41,49 @@ export default function LogEntryRow({ entry, onPress }: Props) {
   const label = KIND_LABEL[entry.kind];
   const amount = signedAmount(entry);
   const date = formatDate(entry.date);
+  const guard = useRef(createTapGuard()).current;
 
+  // flexWrap: with a very big font the amount moves under the text
+  // instead of being cut off.
   const content = (
     <>
-      <View style={styles.topLine}>
+      <View style={styles.left}>
+        <Text style={styles.date}>{date}</Text>
         <Text style={styles.kind}>{label}</Text>
+        {/* Corrections always show their reason; others show their note. */}
+        {entry.text ? <Text style={styles.text}>{entry.text}</Text> : null}
+      </View>
+      <View style={styles.right}>
         <Text style={[styles.amount, entry.kind === 'payment' && styles.paymentAmount]}>
           {amount}
         </Text>
+        {onPress ? (
+          <Text style={styles.arrow} importantForAccessibility="no">
+            ›
+          </Text>
+        ) : null}
       </View>
-      <Text style={styles.date}>{date}</Text>
-      {/* Corrections always show their reason; others show their note. */}
-      {entry.text ? <Text style={styles.text}>{entry.text}</Text> : null}
-      {onPress ? <Text style={styles.more}>View details ›</Text> : null}
     </>
   );
 
   if (!onPress) {
     return (
-      <View style={styles.row} accessible accessibilityLabel={`${label}, ${date}, ${amount}. ${entry.text ?? ''}`}>
+      <View
+        style={styles.row}
+        accessible
+        accessibilityLabel={`${label}, ${date}, ${amount}. ${entry.text ?? ''}`}
+      >
         {content}
       </View>
     );
   }
+
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => guard(onPress)}
       accessibilityRole="button"
       accessibilityLabel={`${label}, ${date}, ${amount}`}
-      accessibilityHint="Opens the details and signature"
+      accessibilityHint="Opens the receipt and signature"
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       {content}
@@ -70,49 +93,56 @@ export default function LogEntryRow({ entry, onPress }: Props) {
 
 const styles = StyleSheet.create({
   row: {
-    minHeight: MIN_TAP_SIZE,
-    padding: spacing.md,
-    gap: spacing.xs,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  // Kind on the left, amount on the right; wraps to two lines if the
-  // font is very large instead of running off the screen.
-  topLine: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
+    columnGap: spacing.md,
+    rowGap: spacing.xs,
+    minHeight: MIN_TAP_SIZE,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: RULE_WIDTH,
+    borderBottomColor: colors.rule,
+  },
+  pressed: {
+    backgroundColor: colors.rule,
+  },
+  left: {
+    flexGrow: 1,
+    flexShrink: 1,
+    gap: spacing.xs,
+  },
+  right: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm,
+    marginLeft: 'auto', // stays on the right, even after wrapping
+  },
+  date: {
+    fontSize: fontSize.small,
+    color: colors.textMuted,
+    ...moneyText, // dates line up too
   },
   kind: {
     fontSize: fontSize.body,
     fontWeight: '600',
     color: colors.text,
   },
+  text: {
+    fontSize: fontSize.small,
+    color: colors.textMuted,
+  },
   amount: {
     fontSize: fontSize.body,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.text,
+    ...moneyText,
   },
   paymentAmount: {
     color: colors.primary,
   },
-  date: {
-    fontSize: fontSize.small,
+  arrow: {
+    fontSize: fontSize.title,
     color: colors.textMuted,
-  },
-  text: {
-    fontSize: fontSize.small,
-    color: colors.text,
-  },
-  more: {
-    fontSize: fontSize.small,
-    color: colors.primary,
-    fontWeight: '600',
   },
 });

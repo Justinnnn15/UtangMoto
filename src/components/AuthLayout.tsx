@@ -1,15 +1,15 @@
 // AuthLayout.tsx — the shared look of the Sign up and Log in screens:
 //
-//   [app icon]
-//   UtangMoto
-//   subtitle
+//   [icon] UtangMoto
+//          subtitle
 //   ┌ card with the fields ┐
 //   [ main button, full width ]
 //   secondary links
 //
-// These screens have no header bar, so this view also keeps the content
-// below the status bar (top safe area). In landscape the icon gets smaller
-// and sits beside the title, so the fields still fit on the screen.
+// The icon sits beside the title, left-aligned like a page heading. These
+// screens have no header bar, so this view also keeps the content below the
+// status bar (top safe area). In landscape the icon is smaller, so the
+// fields still fit on the screen.
 
 import type { ReactNode } from 'react';
 import {
@@ -38,7 +38,7 @@ const MAX_CONTENT_WIDTH = 520;
 export default function AuthLayout({ subtitle, children, actions }: Props) {
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
-  const iconSize = landscape ? 56 : 96;
+  const iconSize = landscape ? 48 : 64;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
@@ -48,19 +48,19 @@ export default function AuthLayout({ subtitle, children, actions }: Props) {
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.column}>
-            <View style={[styles.brand, landscape && styles.brandRow]}>
+            <View style={styles.brand}>
               <Image
                 source={require('../../assets/logo.png')}
-                style={{ width: iconSize, height: iconSize, borderRadius: iconSize * 0.22 }}
+                style={{ width: iconSize, height: iconSize, borderRadius: radius.box }}
                 accessibilityIgnoresInvertColors
                 // The title next to it already says the app's name.
                 accessible={false}
               />
-              <View style={[styles.titles, landscape && styles.titlesRow]}>
+              <View style={styles.titles}>
                 <Text style={styles.appName} accessibilityRole="header">
                   UtangMoto
                 </Text>
-                <Text style={[styles.subtitle, landscape && styles.subtitleRow]}>{subtitle}</Text>
+                <Text style={styles.subtitle}>{subtitle}</Text>
               </View>
             </View>
 
@@ -83,12 +83,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    // flexGrow + center: the form sits in the middle of a tall screen,
-    // and still scrolls from the top when it doesn't fit.
     flexGrow: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing.md,
+    alignItems: 'center', // only centers the column on wide tablets
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.lg,
   },
   column: {
     width: '100%',
@@ -96,42 +94,30 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   brand: {
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  brandRow: {
     flexDirection: 'row',
-    justifyContent: 'center',
+    alignItems: 'center',
     gap: spacing.md,
   },
   titles: {
-    alignItems: 'center',
+    flexShrink: 1, // long text wraps instead of pushing off the screen
     gap: spacing.xs,
   },
-  titlesRow: {
-    alignItems: 'flex-start',
-    flexShrink: 1, // lets long text wrap instead of pushing off the screen
-  },
   appName: {
-    fontSize: fontSize.heading + 4,
+    fontSize: fontSize.heading,
     fontWeight: '700',
-    color: colors.primary,
+    color: colors.text,
   },
   subtitle: {
     fontSize: fontSize.body,
     color: colors.textMuted,
-    textAlign: 'center',
-  },
-  subtitleRow: {
-    textAlign: 'left',
   },
   card: {
     gap: spacing.md,
     padding: spacing.md,
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    borderRadius: radius.box,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.rule,
   },
   actions: {
     gap: spacing.sm,

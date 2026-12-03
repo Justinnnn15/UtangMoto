@@ -3,13 +3,14 @@
 // After a successful sign-up the layout's Stack.Protected rules move the
 // owner on to their recovery code, and then to Customers.
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import AppButton from '@/components/AppButton';
 import AuthLayout from '@/components/AuthLayout';
 import FormField from '@/components/FormField';
 import { useAuth } from '@/lib/AuthContext';
 import { hasNoErrors, validateSignUp, type FormErrors, type SignUpInput } from '@/lib/validation';
+import { createSingleFlight } from '@/lib/tapGuards';
 
 export default function SignUpScreen() {
   const { signUp } = useAuth();
@@ -19,6 +20,8 @@ export default function SignUpScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errors, setErrors] = useState<FormErrors<keyof SignUpInput>>({});
   const [saving, setSaving] = useState(false);
+  // A double tap (or Enter plus a tap) runs this only once at a time.
+  const runOnce = useRef(createSingleFlight()).current;
 
   async function handleSignUp() {
     const found = validateSignUp({ storeName, username, password, confirmPassword });
@@ -40,11 +43,11 @@ export default function SignUpScreen() {
 
   return (
     <AuthLayout
-      subtitle="Create your store account"
+      subtitle="Create the owner account for your store."
       actions={
         <AppButton
           label={saving ? 'Creating account...' : 'Create account'}
-          onPress={handleSignUp}
+          onPress={() => runOnce(handleSignUp)}
           disabled={saving}
         />
       }
@@ -86,7 +89,7 @@ export default function SignUpScreen() {
         autoCapitalize="none"
         autoComplete="new-password"
         returnKeyType="done"
-        onSubmitEditing={handleSignUp}
+        onSubmitEditing={() => runOnce(handleSignUp)}
       />
     </AuthLayout>
   );

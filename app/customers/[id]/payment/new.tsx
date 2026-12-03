@@ -14,6 +14,7 @@ import DateField from '@/components/DateField';
 import EmptyState from '@/components/EmptyState';
 import FormField from '@/components/FormField';
 import MoneyText from '@/components/MoneyText';
+import { DashedRule, Receipt, ReceiptHeading, ReceiptLine } from '@/components/Receipt';
 import Screen from '@/components/Screen';
 import SignaturePad from '@/components/SignaturePad';
 import { getCustomerSummary, type CustomerSummary } from '@/db/customers';
@@ -21,7 +22,7 @@ import { insertPayment } from '@/db/payments';
 import { formatDate, parseISODate, todayISO } from '@/lib/dates';
 import { deleteFile, saveSignature } from '@/lib/files';
 import { formatPeso } from '@/lib/money';
-import { colors, fontSize, radius, spacing } from '@/lib/theme';
+import { colors, fontSize, RULE_WIDTH, spacing } from '@/lib/theme';
 import { useUnsavedChangesWarning } from '@/lib/useUnsavedChangesWarning';
 import { validatePaymentForm } from '@/lib/validation';
 
@@ -119,14 +120,15 @@ export default function RecordPaymentScreen() {
     return (
       <Screen scroll scrollEnabled={!drawing}>
         <Stack.Screen options={{ title: 'Customer signature' }} />
-        <View style={styles.summary}>
-          <Text style={styles.summaryText}>{`${customer.name} pays:`}</Text>
-          <MoneyText cents={amountCents} style={styles.summaryAmount} />
-          <Text style={styles.summaryText}>{`on ${formatDate(date!)}`}</Text>
-          <Text style={styles.summaryText}>
-            {`Balance after payment: ${formatPeso(balanceCents - amountCents)}`}
-          </Text>
-        </View>
+        {/* The receipt the customer is signing for. */}
+        <Receipt>
+          <ReceiptHeading title="PAYMENT" right={formatDate(date!)} />
+          <Text style={styles.summaryText}>{customer.name}</Text>
+          <ReceiptLine label="Balance before" value={formatPeso(balanceCents)} />
+          <ReceiptLine label="Paid" value={`− ${formatPeso(amountCents)}`} />
+          <DashedRule />
+          <ReceiptLine label="Balance after" value={formatPeso(balanceCents - amountCents)} big />
+        </Receipt>
         <SignaturePad saveLabel="Save payment" onSave={savePayment} onDrawingChange={setDrawing} />
         <AppButton label="Back to payment details" variant="secondary" onPress={() => setStep('details')} />
       </Screen>
@@ -137,7 +139,7 @@ export default function RecordPaymentScreen() {
     <Screen scroll>
       <Stack.Screen options={{ title: 'Record payment' }} />
       <View style={styles.summary}>
-        <Text style={styles.summaryText}>{`${customer.name} owes`}</Text>
+        <Text style={styles.summaryText}>{`${customer.name}'s balance`}</Text>
         <MoneyText cents={balanceCents} style={styles.summaryAmount} />
       </View>
 
@@ -169,13 +171,12 @@ export default function RecordPaymentScreen() {
 }
 
 const styles = StyleSheet.create({
+  // The balance at the top, with a ruled line under it.
   summary: {
     gap: spacing.xs,
-    padding: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    paddingBottom: spacing.sm,
+    borderBottomWidth: RULE_WIDTH,
+    borderBottomColor: colors.rule,
   },
   summaryText: {
     fontSize: fontSize.body,

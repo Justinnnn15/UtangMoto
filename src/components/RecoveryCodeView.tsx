@@ -7,6 +7,10 @@
 // buttons, says what the code is for, and keeps Continue turned off until
 // the owner ticks "I have written down or saved my recovery code".
 //
+// Going back without pressing Continue (phone back button, back swipe or
+// the header arrow) asks "You haven't saved your new code. Leave anyway?",
+// because the code can't be shown again.
+//
 // Privacy: the app itself never stores the plain code (only its hash).
 // Copy and Share only happen when the owner taps them, so the owner decides
 // where the code goes (for example a message to themselves).
@@ -16,11 +20,13 @@ import { useState } from 'react';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import {
+  RECOVERY_LEAVE_WARNING,
   recoveryCodeForCopy,
   recoveryCodeShareMessage,
   recoveryCodeSpoken,
   splitRecoveryCode,
 } from '@/lib/recoveryCodeText';
+import { useUnsavedChangesWarning } from '@/lib/useUnsavedChangesWarning';
 import { colors, fontSize, MIN_TAP_SIZE, radius, spacing } from '@/lib/theme';
 import AppButton from './AppButton';
 import StatusText from './StatusText';
@@ -35,6 +41,18 @@ export default function RecoveryCodeView({ code, onContinue, note }: Props) {
   const [savedIt, setSavedIt] = useState(false);
   const [status, setStatus] = useState<{ text: string; error: boolean } | null>(null);
   const [firstHalf, secondHalf] = splitRecoveryCode(code);
+  const leaveWithoutWarning = useUnsavedChangesWarning(
+    true,
+    RECOVERY_LEAVE_WARNING.title,
+    RECOVERY_LEAVE_WARNING.message,
+    RECOVERY_LEAVE_WARNING.buttons,
+  );
+
+  // Continue is the planned way out, so it switches the warning off first.
+  function handleContinue() {
+    leaveWithoutWarning();
+    onContinue();
+  }
 
   async function copy() {
     try {
@@ -104,7 +122,7 @@ export default function RecoveryCodeView({ code, onContinue, note }: Props) {
         <Text style={styles.checkLabel}>I have written down or saved my recovery code</Text>
       </Pressable>
 
-      <AppButton label="Continue" onPress={onContinue} disabled={!savedIt} />
+      <AppButton label="Continue" onPress={handleContinue} disabled={!savedIt} />
     </View>
   );
 }
@@ -117,7 +135,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.lg,
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    borderRadius: radius.box,
     borderWidth: 2,
     borderColor: colors.primary,
   },
@@ -172,7 +190,7 @@ const styles = StyleSheet.create({
   box: {
     width: 28,
     height: 28,
-    borderRadius: radius.sm,
+    borderRadius: radius.box,
     borderWidth: 2,
     borderColor: colors.primary,
     alignItems: 'center',

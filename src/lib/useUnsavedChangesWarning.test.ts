@@ -102,3 +102,44 @@ test('an empty form leaves straight away', () => {
   expect(mockNav.left).toBe(true);
   expect(alertCount).toBe(0);
 });
+
+describe('recovery code screen: "You haven\'t saved your new code. Leave anyway?"', () => {
+  // Same call as RecoveryCodeView makes.
+  const { RECOVERY_LEAVE_WARNING: W } = jest.requireActual('./recoveryCodeText') as typeof import('./recoveryCodeText');
+  const useRecoveryWarning = () => useUnsavedChangesWarning(true, W.title, W.message, W.buttons);
+
+  test('back shows the warning with Stay / Leave anyway', () => {
+    useRecoveryWarning();
+    mockNav.goBack();
+    expect(alertCount).toBe(1);
+    expect(Alert.alert).toHaveBeenCalledWith(
+      "You haven't saved your new code",
+      expect.stringContaining('Leave anyway?'),
+      expect.anything(),
+    );
+    expect(alertButtons.map((b) => b.text)).toEqual(['Stay', 'Leave anyway']);
+  });
+
+  test('Stay keeps the code on screen', () => {
+    useRecoveryWarning();
+    mockNav.goBack();
+    tap('Stay');
+    expect(mockNav.left).toBe(false);
+  });
+
+  test('Leave anyway leaves after one warning', () => {
+    useRecoveryWarning();
+    mockNav.goBack();
+    tap('Leave anyway');
+    expect(mockNav.left).toBe(true);
+    expect(alertCount).toBe(1);
+  });
+
+  test('Continue (leaveWithoutWarning first) leaves with no warning', () => {
+    const leaveWithoutWarning = useRecoveryWarning();
+    leaveWithoutWarning();
+    mockNav.goBack();
+    expect(mockNav.left).toBe(true);
+    expect(alertCount).toBe(0);
+  });
+});

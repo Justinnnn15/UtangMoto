@@ -1,15 +1,18 @@
 // AppButton.tsx — the standard button used on every screen.
 // It is always at least 48 dp tall (the brief's minimum tap size) and
 // tells screen readers that it is a button and whether it is disabled.
+// A quick double tap counts as one tap (see tapGuards.ts).
 
+import { useRef } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
+import { createTapGuard } from '@/lib/tapGuards';
 import { colors, fontSize, MIN_TAP_SIZE, radius, spacing } from '@/lib/theme';
 
 type Props = {
   label: string;
   onPress: () => void;
-  // "primary"   = filled green button for the main action on a screen.
+  // "primary"   = filled green: the ONE main action on a screen.
   // "secondary" = green outline, for other actions.
   // "danger"    = red outline, for actions that delete something.
   // "link"      = green text with no box, for small extra actions such as
@@ -24,9 +27,12 @@ export default function AppButton({
   variant = 'primary',
   disabled = false,
 }: Props) {
+  // One guard per button, kept between redraws with useRef.
+  const guard = useRef(createTapGuard()).current;
+
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => guard(onPress)}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -49,15 +55,15 @@ const styles = StyleSheet.create({
     minHeight: MIN_TAP_SIZE,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
+    borderRadius: radius.box,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pressed: {
-    opacity: 0.8,
+    opacity: 0.75,
   },
   disabled: {
-    opacity: 0.4,
+    opacity: 0.45,
   },
   label: {
     fontSize: fontSize.body,
@@ -69,9 +75,9 @@ const styles = StyleSheet.create({
 // One box style and one text style per variant.
 const buttonStyles = StyleSheet.create({
   primary: { backgroundColor: colors.primary },
-  secondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary },
-  danger: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.danger },
-  link: { backgroundColor: 'transparent' },
+  secondary: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.primary },
+  danger: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.danger },
+  link: { backgroundColor: 'transparent', paddingHorizontal: 0 },
 });
 
 const labelStyles = StyleSheet.create({

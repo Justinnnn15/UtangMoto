@@ -4,7 +4,7 @@
 // recovery code is shown, because the old one has now been used up.
 
 import { Stack } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import AppButton from '@/components/AppButton';
@@ -18,6 +18,7 @@ import {
   type FormErrors,
   type RecoveryResetInput,
 } from '@/lib/validation';
+import { createSingleFlight } from '@/lib/tapGuards';
 
 export default function ForgotPasswordScreen() {
   const { resetPasswordWithCode } = useAuth();
@@ -26,6 +27,8 @@ export default function ForgotPasswordScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errors, setErrors] = useState<FormErrors<keyof RecoveryResetInput>>({});
   const [saving, setSaving] = useState(false);
+  // A double tap (or Enter plus a tap) runs this only once at a time.
+  const runOnce = useRef(createSingleFlight()).current;
 
   async function reset() {
     const found = validateRecoveryReset({ recoveryCode, newPassword, confirmPassword });
@@ -36,20 +39,23 @@ export default function ForgotPasswordScreen() {
     setSaving(true);
     try {
       const result = await resetPasswordWithCode(recoveryCode, newPassword);
+      if (result === 'ok') {
+        // The app moves on to show the new recovery code by itself. The
+        // button stays off, so the used-up code can't be sent again.
+        return;
+      }
       if (result === 'wrong-code') {
         setErrors({ recoveryCode: 'That recovery code is not right. Check it and try again.' });
-      } else if (result === 'no-code-set-up') {
+      } else {
         setErrors({
           recoveryCode:
             'This account has no recovery code yet. After logging in, make one in Settings → Recovery code.',
         });
       }
-      // 'ok': the app moves on to show the new recovery code by itself.
     } catch {
       setErrors({ recoveryCode: 'Something went wrong. Please try again.' });
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   }
 
   return (
@@ -86,11 +92,11 @@ export default function ForgotPasswordScreen() {
         autoCapitalize="none"
         autoComplete="new-password"
         returnKeyType="done"
-        onSubmitEditing={reset}
+        onSubmitEditing={() => runOnce(reset)}
       />
       <AppButton
         label={saving ? 'Checking...' : 'Set new password'}
-        onPress={reset}
+        onPress={() => runOnce(reset)}
         disabled={saving}
       />
     </Screen>

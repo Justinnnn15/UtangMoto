@@ -7,7 +7,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 
 import { exportBackup, readBackupFile, restoreBackup } from '@/db/backup';
@@ -15,6 +15,7 @@ import { LATEST_VERSION } from '@/db/schema';
 import { useAuth } from '@/lib/AuthContext';
 import { describeBackup, validateBackup, type BackupData } from '@/lib/backupFormat';
 import { formatDate, localDateOf } from '@/lib/dates';
+import { createSingleFlight } from '@/lib/tapGuards';
 import { colors, fontSize } from '@/lib/theme';
 import AppButton from './AppButton';
 import PasswordConfirmModal from './PasswordConfirmModal';
@@ -27,6 +28,8 @@ export default function BackupSettings() {
   const [status, setStatus] = useState<{ text: string; error: boolean } | null>(null);
   // A checked backup waiting for the password; null = pop-up closed.
   const [pendingBackup, setPendingBackup] = useState<BackupData | null>(null);
+  // A double tap must not open two share sheets or two file pickers.
+  const runOnce = useRef(createSingleFlight()).current;
 
   async function backUp() {
     setStatus(null);
@@ -56,10 +59,16 @@ export default function BackupSettings() {
 
   async function chooseBackup() {
     setStatus(null);
-    const result = await DocumentPicker.getDocumentAsync({
-      type: ['application/json', '*/*'], // some apps don't label .json files
-      copyToCacheDirectory: true,
-    });
+    let result: DocumentPicker.DocumentPickerResult;
+    try {
+      result = await DocumentPicker.getDocumentAsync({
+        type: ['application/json', '*/*'], // some apps don't label .json files
+        copyToCacheDirectory: true,
+      });
+    } catch {
+      setStatus({ text: 'Could not open the file picker.', error: true });
+      return;
+    }
     if (result.canceled) {
       return;
     }
@@ -86,14 +95,21 @@ export default function BackupSettings() {
     setBusy('restore');
     try {
       await restoreBackup(db, backup);
-      // The restored data may have a different owner account, so log out.
-      // The app then shows Log in.
-      await logOut();
     } catch {
       setStatus({
         text: 'Restore failed. Your data was not changed.',
         error: true,
       });
+      setBusy(null);
+      return;
+    }
+    // The restore worked. The restored data may have a different owner
+    // account, so log out; the app then shows Log in. (Kept apart from the
+    // restore, so a log-out problem is never reported as a failed restore.)
+    try {
+      await logOut();
+    } catch {
+      setStatus({ text: 'Restore done. Please close and reopen the app, then log in.', error: false });
       setBusy(null);
     }
   }
@@ -104,11 +120,11 @@ export default function BackupSettings() {
         The backup file contains customer names, addresses, photos and signatures. It is not
         encrypted, so keep it private.
       </Text>
-      <AppButton label="Back up data" variant="secondary" onPress={backUp} disabled={busy !== null} />
+      <AppButton label="Back up data" variant="secondary" onPress={() => runOnce(backUp)} disabled={busy !== null} />
       <AppButton
         label="Restore from backup"
         variant="danger"
-        onPress={chooseBackup}
+        onPress={() => runOnce(chooseBackup)}
         disabled={busy !== null}
       />
       {busy ? (

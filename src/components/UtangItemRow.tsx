@@ -4,7 +4,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { formatPeso, lineTotalCents, parsePesoToCents, parseQuantity } from '@/lib/money';
-import { colors, fontSize, radius, spacing } from '@/lib/theme';
+import { colors, fontSize, moneyText, RULE_WIDTH, spacing } from '@/lib/theme';
 import type { ItemRowErrors, ItemRowInput } from '@/lib/validation';
 import AppButton from './AppButton';
 import FormField from './FormField';
@@ -70,13 +70,12 @@ export default function UtangItemRow({ number, row, errors, onChange, onRemove }
 }
 
 const styles = StyleSheet.create({
+  // No card: each item is a block on the page, with a ruled line under it.
   card: {
     gap: spacing.sm,
-    padding: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    paddingBottom: spacing.md,
+    borderBottomWidth: RULE_WIDTH,
+    borderBottomColor: colors.rule,
   },
   heading: {
     fontSize: fontSize.body,
@@ -96,5 +95,7 @@ const styles = StyleSheet.create({
   lineTotal: {
     fontSize: fontSize.body,
     color: colors.textMuted,
+    textAlign: 'right',
+    ...moneyText,
   },
 });

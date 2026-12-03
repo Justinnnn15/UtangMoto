@@ -19,7 +19,7 @@ import Screen from '@/components/Screen';
 import { insertCorrection } from '@/db/corrections';
 import { getCustomerSummary, type CustomerSummary } from '@/db/customers';
 import { formatPeso } from '@/lib/money';
-import { colors, fontSize, radius, spacing } from '@/lib/theme';
+import { colors, fontSize, RULE_WIDTH, spacing } from '@/lib/theme';
 import { useUnsavedChangesWarning } from '@/lib/useUnsavedChangesWarning';
 import { validateCorrectionForm, type CorrectionDirection } from '@/lib/validation';
 
@@ -99,7 +99,7 @@ export default function AddCorrectionScreen() {
     <Screen scroll>
       <Stack.Screen options={{ title: 'Add correction' }} />
       <View style={styles.summary}>
-        <Text style={styles.summaryText}>{`${customer.name}'s current balance`}</Text>
+        <Text style={styles.summaryText}>{`${customer.name}'s balance`}</Text>
         <MoneyText cents={balanceCents} style={styles.summaryAmount} />
       </View>
       <Text style={styles.explain}>
@@ -161,13 +161,12 @@ export default function AddCorrectionScreen() {
 }
 
 const styles = StyleSheet.create({
+  // The balance at the top, with a ruled line under it.
   summary: {
     gap: spacing.xs,
-    padding: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    paddingBottom: spacing.sm,
+    borderBottomWidth: RULE_WIDTH,
+    borderBottomColor: colors.rule,
   },
   summaryText: {
     fontSize: fontSize.body,

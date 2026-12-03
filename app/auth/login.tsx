@@ -4,13 +4,14 @@
 // owner on to Customers automatically.
 
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import AppButton from '@/components/AppButton';
 import AuthLayout from '@/components/AuthLayout';
 import FormField from '@/components/FormField';
 import { useAuth } from '@/lib/AuthContext';
 import { hasNoErrors, validateLogin, type FormErrors, type LoginInput } from '@/lib/validation';
+import { createSingleFlight } from '@/lib/tapGuards';
 
 export default function LoginScreen() {
   const { logIn } = useAuth();
@@ -18,6 +19,8 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<FormErrors<keyof LoginInput>>({});
   const [checking, setChecking] = useState(false);
+  // A double tap (or Enter plus a tap) runs this only once at a time.
+  const runOnce = useRef(createSingleFlight()).current;
 
   async function handleLogIn() {
     const found = validateLogin({ username, password });
@@ -44,12 +47,12 @@ export default function LoginScreen() {
 
   return (
     <AuthLayout
-      subtitle="Welcome back"
+      subtitle="Log in to open your utang list."
       actions={
         <>
           <AppButton
             label={checking ? 'Logging in...' : 'Log in'}
-            onPress={handleLogIn}
+            onPress={() => runOnce(handleLogIn)}
             disabled={checking}
           />
           {/* There is no "Create account" here on purpose: the app has one
@@ -81,7 +84,7 @@ export default function LoginScreen() {
         autoCapitalize="none"
         autoComplete="current-password"
         returnKeyType="done"
-        onSubmitEditing={handleLogIn}
+        onSubmitEditing={() => runOnce(handleLogIn)}
       />
     </AuthLayout>
   );

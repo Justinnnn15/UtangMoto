@@ -1,21 +1,21 @@
 // Utang details screen: opened by tapping an utang in the profile log.
-// Shows the dates, every item with its line total, the grand total, the
-// note and the customer's signature. Signed utang are read-only.
+// Shown like a small paper receipt: every item with its line total, a
+// dashed divider, the total, the promised date and note, and the
+// customer's signature at the bottom. Signed utang are read-only.
 
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 
 import EmptyState from '@/components/EmptyState';
-import InfoRow from '@/components/InfoRow';
-import MoneyText from '@/components/MoneyText';
+import { DashedRule, Receipt, ReceiptHeading, ReceiptLine } from '@/components/Receipt';
 import Screen from '@/components/Screen';
 import SignatureImage from '@/components/SignatureImage';
 import { getUtangWithItems, type UtangWithItems } from '@/db/utang';
 import { formatDate } from '@/lib/dates';
 import { formatPeso, lineTotalCents } from '@/lib/money';
-import { colors, fontSize, radius, spacing } from '@/lib/theme';
+import { colors, fontSize } from '@/lib/theme';
 
 export default function UtangDetailsScreen() {
   const db = useSQLiteContext();
@@ -31,70 +31,38 @@ export default function UtangDetailsScreen() {
 
   return (
     <Screen scroll>
-      <Stack.Screen options={{ title: 'Utang details' }} />
+      <Stack.Screen options={{ title: 'Utang' }} />
       {utang === undefined ? <ActivityIndicator size="large" color={colors.primary} /> : null}
-      {utang === null ? <EmptyState title="Entry not found" /> : null}
+      {utang === null ? <EmptyState title="This entry could not be found" /> : null}
       {utang ? (
-        <>
-          <InfoRow label="Date">{formatDate(utang.date)}</InfoRow>
-          <InfoRow label="Promised pay date">{formatDate(utang.promised_date)}</InfoRow>
-
-          <Text style={styles.sectionTitle}>Items</Text>
+        <Receipt>
+          <ReceiptHeading title="UTANG" right={formatDate(utang.date)} />
           {utang.items.map((item) => (
-            <View key={item.id} style={styles.item}>
-              <Text style={styles.itemName}>{item.item_name}</Text>
-              {/* e.g. "3 × ₱12.50 = ₱37.50" */}
-              <Text style={styles.itemMath}>
-                {`${item.quantity} × ${formatPeso(item.unit_price_cents)} = ${formatPeso(
-                  lineTotalCents(item.quantity, item.unit_price_cents),
-                )}`}
-              </Text>
-            </View>
+            <ReceiptLine
+              key={item.id}
+              label={item.item_name}
+              detail={`${item.quantity} × ${formatPeso(item.unit_price_cents)}`}
+              value={formatPeso(lineTotalCents(item.quantity, item.unit_price_cents))}
+            />
           ))}
-
-          <InfoRow label="Total">
-            <MoneyText cents={utang.total_cents} style={styles.total} />
-          </InfoRow>
-          {utang.note ? <InfoRow label="Note">{utang.note}</InfoRow> : null}
-
-          <Text style={styles.sectionTitle}>Customer signature</Text>
+          <DashedRule />
+          <ReceiptLine label="Total" value={formatPeso(utang.total_cents)} big />
+          <ReceiptLine label="Promised to pay by" value={formatDate(utang.promised_date)} />
+          {utang.note ? <ReceiptLine label="Note" detail={utang.note} /> : null}
+          <DashedRule />
+          <Text style={styles.signLabel}>Customer signature</Text>
           <SignatureImage path={utang.signature_path} />
-          <Text style={styles.locked}>
-            Signed entries are locked. To fix a mistake, add a correction.
-          </Text>
-        </>
+          <Text style={styles.locked}>Signed and locked. To fix a mistake, add a correction.</Text>
+        </Receipt>
       ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  sectionTitle: {
-    fontSize: fontSize.title,
-    fontWeight: '600',
-    color: colors.text,
-  },
-  item: {
-    padding: spacing.md,
-    gap: spacing.xs,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  itemName: {
-    fontSize: fontSize.body,
-    fontWeight: '600',
-    color: colors.text,
-  },
-  itemMath: {
-    fontSize: fontSize.body,
+  signLabel: {
+    fontSize: fontSize.small,
     color: colors.textMuted,
-  },
-  total: {
-    fontSize: fontSize.heading,
-    fontWeight: '700',
-    color: colors.text,
   },
   locked: {
     fontSize: fontSize.small,

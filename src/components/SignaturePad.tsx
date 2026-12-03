@@ -35,6 +35,9 @@ export default function SignaturePad({ saveLabel, onSave, onDrawingChange }: Pro
   const [hasSignature, setHasSignature] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Set the moment Save is tapped (a state change only takes effect on the
+  // next redraw, so a fast double tap could otherwise save twice).
+  const savingNow = useRef(false);
 
   // Fill the width; make the box taller in landscape, where there is more
   // room side to side (rule in CLAUDE.md).
@@ -54,6 +57,10 @@ export default function SignaturePad({ saveLabel, onSave, onDrawingChange }: Pro
   }
 
   function save() {
+    if (savingNow.current) {
+      return; // already saving: ignore the second tap
+    }
+    savingNow.current = true;
     setError(null);
     setSaving(true);
     // Asks the pad for the picture. It answers through onOK (a picture)
@@ -64,9 +71,12 @@ export default function SignaturePad({ saveLabel, onSave, onDrawingChange }: Pro
   async function handleSignature(dataUrl: string) {
     try {
       await onSave(dataUrl);
+      // Saved: the screen closes. savingNow stays true, so nothing can be
+      // saved a second time while it closes.
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Could not save.');
       setSaving(false);
+      savingNow.current = false; // let the owner try again
     }
   }
 
@@ -88,6 +98,7 @@ export default function SignaturePad({ saveLabel, onSave, onDrawingChange }: Pro
           onEnd={() => onDrawingChange?.(false)}
           onOK={handleSignature}
           onEmpty={() => {
+            savingNow.current = false;
             setSaving(false);
             setHasSignature(false);
             setError('Please sign first.');
@@ -129,7 +140,7 @@ const styles = StyleSheet.create({
     width: '100%',
     borderWidth: 2,
     borderColor: colors.border,
-    borderRadius: radius.md,
+    borderRadius: radius.box,
     overflow: 'hidden',
     backgroundColor: '#FFFFFF',
   },

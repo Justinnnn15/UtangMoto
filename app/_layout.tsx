@@ -23,7 +23,7 @@ export default function RootLayout() {
       <SQLiteProvider databaseName="utangmoto.db" onInit={migrate}>
         {/* AuthProvider needs the database, so it goes inside SQLiteProvider. */}
         <AuthProvider>
-          <StatusBar style="light" />
+          <StatusBar style="dark" />
           <RootNavigator />
         </AuthProvider>
       </SQLiteProvider>

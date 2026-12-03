@@ -27,6 +27,7 @@ import {
   recoveryCodeMatches,
   saveSession,
 } from './auth';
+import { readStartState } from './startState';
 
 export type ResetResult = 'ok' | 'wrong-code' | 'no-code-set-up';
 
@@ -67,21 +68,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [pendingOwnerId, setPendingOwnerId] = useState<number | null>(null);
 
   // At start-up: is there an owner account, and is a login saved?
+  // readStartState never throws (see startState.ts), so the loading
+  // spinner always ends, even if the phone's storage fails.
   useEffect(() => {
-    async function loadSession() {
-      const owner = await getOwner(db);
-      const savedId = await readSession();
-      setOwnerExists(owner !== null);
-
-      if (owner !== null && savedId === owner.id) {
-        setOwnerId(owner.id);
-      } else if (savedId !== null) {
-        // A saved id that doesn't match the owner is useless; forget it.
-        await clearSession();
-      }
+    readStartState({
+      getOwnerId: async () => (await getOwner(db))?.id ?? null,
+      readSession,
+      clearSession,
+    }).then((start) => {
+      setOwnerExists(start.ownerExists);
+      setOwnerId(start.ownerId);
       setLoading(false);
-    }
-    loadSession();
+    });
   }, [db]);
 
   // Makes a new recovery code for an owner and saves only its hash.

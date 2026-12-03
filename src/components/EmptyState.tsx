@@ -19,22 +19,19 @@ export default function EmptyState({ title, message }: Props) {
 }
 
 const styles = StyleSheet.create({
+  // Left-aligned, near the top: like a note written on an empty page.
   container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.lg,
-    gap: spacing.sm,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.sm,
+    gap: spacing.xs,
   },
   title: {
     fontSize: fontSize.title,
     fontWeight: '600',
     color: colors.text,
-    textAlign: 'center',
   },
   message: {
     fontSize: fontSize.body,
     color: colors.textMuted,
-    textAlign: 'center',
   },
 });

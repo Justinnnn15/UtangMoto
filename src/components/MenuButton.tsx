@@ -1,10 +1,13 @@
 // MenuButton.tsx — one full-width row in a menu: a label, an optional grey
-// line under it, and a › arrow. Used by the Settings menu and the ⋮ menu
-// on the customer profile.
+// line under it, and a › arrow. Rows are separated by thin ruled lines,
+// like a page in a notebook. Used by the Settings menu and the ⋮ menu on
+// the customer profile. A quick double tap counts as one tap.
 
+import { useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, fontSize, MIN_TAP_SIZE, radius, spacing } from '@/lib/theme';
+import { createTapGuard } from '@/lib/tapGuards';
+import { colors, fontSize, MIN_TAP_SIZE, RULE_WIDTH, spacing } from '@/lib/theme';
 
 type Props = {
   label: string;
@@ -23,9 +26,11 @@ export default function MenuButton({
   disabled = false,
   showArrow = true,
 }: Props) {
+  const guard = useRef(createTapGuard()).current;
+
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => guard(onPress)}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={description ? `${label}. ${description}` : label}
@@ -36,7 +41,11 @@ export default function MenuButton({
         <Text style={[styles.label, danger && styles.danger]}>{label}</Text>
         {description ? <Text style={styles.description}>{description}</Text> : null}
       </View>
-      {showArrow ? <Text style={styles.arrow}>›</Text> : null}
+      {showArrow ? (
+        <Text style={styles.arrow} importantForAccessibility="no">
+          ›
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
@@ -47,22 +56,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     minHeight: MIN_TAP_SIZE + spacing.sm,
-    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderBottomWidth: RULE_WIDTH,
+    borderBottomColor: colors.rule,
   },
   pressed: {
-    opacity: 0.7,
+    backgroundColor: colors.rule,
   },
   disabled: {
     opacity: 0.5,
   },
   texts: {
     flex: 1, // long labels wrap instead of pushing the arrow off screen
-    gap: 2,
+    gap: spacing.xs,
   },
   label: {
     fontSize: fontSize.body,
