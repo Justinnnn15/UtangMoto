@@ -15,9 +15,10 @@ import OverdueTag from './OverdueTag';
 type Props = {
   customer: CustomerSummary;
   onPress: () => void;
+  highlighted?: boolean; // true for a moment right after the customer is added
 };
 
-export default function CustomerCard({ customer, onPress }: Props) {
+export default function CustomerCard({ customer, onPress, highlighted = false }: Props) {
   const photoUri = customer.photo_path ? fileUri(customer.photo_path) : null;
 
   return (
@@ -28,7 +29,7 @@ export default function CustomerCard({ customer, onPress }: Props) {
       accessibilityLabel={`${customer.name}, balance ${formatPeso(customer.balanceCents)}${
         customer.isOverdue ? ', overdue' : ''
       }`}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.card, highlighted && styles.highlighted, pressed && styles.pressed]}
     >
       <CustomerAvatar name={customer.name} photoUri={photoUri} />
       {/* flexShrink lets long names wrap instead of pushing off screen. */}
@@ -52,6 +53,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
+  },
+  // A light green card with a thick green border: "this one was just saved".
+  highlighted: {
+    backgroundColor: colors.highlight,
+    borderColor: colors.primary,
+    borderWidth: 2,
   },
   pressed: {
     opacity: 0.7,

@@ -12,6 +12,7 @@ export const colors = {
   text: '#1A1A1A', // main text
   textMuted: '#5F6368', // secondary text (still readable: about 6:1 on white)
   border: '#D9DCD6',
+  highlight: '#E3F2EA', // light green behind a card that was just added
 };
 
 // Spacing steps. Use these for margin, padding and gap.
