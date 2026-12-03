@@ -51,7 +51,8 @@ export default function AuthLayout({ subtitle, children, actions }: Props) {
             <View style={styles.brand}>
               <Image
                 source={require('../../assets/logo.png')}
-                style={{ width: iconSize, height: iconSize, borderRadius: radius.box }}
+                // logo.png is the icon's rounded tile, corners already see-through.
+                style={{ width: iconSize, height: iconSize }}
                 accessibilityIgnoresInvertColors
                 // The title next to it already says the app's name.
                 accessible={false}
@@ -83,7 +84,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
+    // flexGrow + justifyContent: the form sits in the middle of a tall
+    // screen (no big empty area below it), and still scrolls from the top
+    // when it doesn't fit (landscape, big fonts, keyboard open).
     flexGrow: 1,
+    justifyContent: 'center',
     alignItems: 'center', // only centers the column on wide tablets
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.lg,

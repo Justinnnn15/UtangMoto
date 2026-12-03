@@ -76,7 +76,8 @@ export default function CustomerProfileScreen() {
     return (
       <Screen>
         <Stack.Screen options={{ title: 'Customer' }} />
-        <ActivityIndicator size="large" color={colors.primary} />
+        {/* flex: 1 puts the spinner in the middle of the empty screen */}
+        <ActivityIndicator size="large" color={colors.primary} style={{ flex: 1 }} accessibilityLabel="Loading" />
       </Screen>
     );
   }

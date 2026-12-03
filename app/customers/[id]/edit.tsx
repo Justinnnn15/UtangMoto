@@ -30,7 +30,8 @@ export default function EditCustomerScreen() {
     return (
       <Screen>
         <Stack.Screen options={{ title: 'Edit customer' }} />
-        <ActivityIndicator size="large" color={colors.primary} />
+        {/* flex: 1 puts the spinner in the middle of the empty screen */}
+        <ActivityIndicator size="large" color={colors.primary} style={{ flex: 1 }} accessibilityLabel="Loading" />
       </Screen>
     );
   }
