@@ -53,7 +53,7 @@ function RootNavigator() {
 
       {/* Sign up: ONLY on the very first launch, before any account exists. */}
       <Stack.Protected guard={access.signUp} redirectTo="/">
-        <Stack.Screen name="auth/sign-up" />
+        <Stack.Screen name="auth/sign-up" options={{ headerShown: false }} />
       </Stack.Protected>
 
       {/* The new recovery code, right after sign-up or a password reset. */}
@@ -63,7 +63,8 @@ function RootNavigator() {
 
       {/* Log in and Forgot password: an account exists, nobody logged in. */}
       <Stack.Protected guard={access.logIn} redirectTo="/">
-        <Stack.Screen name="auth/login" />
+        {/* Sign up and Log in draw their own title (AuthLayout), so no header bar. */}
+        <Stack.Screen name="auth/login" options={{ headerShown: false }} />
         <Stack.Screen name="auth/forgot-password" />
       </Stack.Protected>
 

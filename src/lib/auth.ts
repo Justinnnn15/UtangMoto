@@ -9,6 +9,8 @@
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 
+import { normalizeRecoveryCode } from './recoveryCodeText';
+
 // Name under which the logged-in owner's id is saved on the phone.
 const SESSION_KEY = 'utangmoto.session';
 
@@ -57,11 +59,10 @@ export function createRecoveryCode(): string {
   return `${code.slice(0, 4)}-${code.slice(4)}`;
 }
 
-// What the owner typed -> the form we hash: capitals, no spaces or dashes.
-// 'k7qm 3rxp' and 'K7QM-3RXP' both become 'K7QM3RXP'.
-export function normalizeRecoveryCode(typed: string): string {
-  return typed.toUpperCase().replace(/[\s-]/g, '');
-}
+// normalizeRecoveryCode (capitals, no spaces or dashes) lives in
+// recoveryCodeText.ts with the other code-display helpers; it is
+// re-exported here so existing imports keep working.
+export { normalizeRecoveryCode };
 
 export async function hashRecoveryCode(code: string, salt: string): Promise<string> {
   return hashPassword(normalizeRecoveryCode(code), salt);

@@ -13,6 +13,7 @@ This is a class project for Mobile Application Development. Keep the code simple
 - Signatures: `react-native-signature-canvas` (needs `react-native-webview`). Save each signature as a PNG file in the app's document directory and store its file path.
 - Password and recovery code hashing: `expo-crypto` (SHA-256 with a random salt).
 - Session: `expo-secure-store` (remember the logged-in state).
+- Icons: `@expo/vector-icons` (Ionicons). Copying the recovery code: `expo-clipboard`; sharing it: React Native's built-in `Share`.
 - Backup/restore: `expo-file-system` + `expo-sharing` to export, `expo-document-picker` to import. A backup is ONE JSON file (no zip) with every table plus every photo and signature as base64, so it works in Expo Go.
 - Dates: `@react-native-community/datetimepicker` (Android calendar pop-up).
 - Everything must keep working in Expo Go: no packages that need a development build.
@@ -23,7 +24,9 @@ Install packages with `npx expo install <package>` so versions match the SDK.
 
 ## Screens
 
-1. **Sign up** (shown ONLY on the very first launch, when no owner account exists; never again after that, not after logging out or restoring): store name, username, password, confirm password. Then the **recovery code** screen: a one-time 8-character code (e.g. `K7QM-3RXP`, no look-alike characters) that the owner must tick "I have written it down" for before Continue logs them in.
+Sign up and Log in share one layout (`AuthLayout`): app icon, "UtangMoto", a short subtitle, the fields in one card, the main button full-width below and secondary links under it. Every password field (including the password pop-ups) has an eye button to show/hide the password, labelled "Show password" / "Hide password" for screen readers; it starts hidden and goes back to hidden when the owner leaves the screen.
+
+1. **Sign up** (shown ONLY on the very first launch, when no owner account exists; never again after that, not after logging out or restoring): store name, username, password, confirm password. Then the **recovery code** screen: a one-time 8-character code (e.g. `K7QM-3RXP`, no look-alike characters) shown large in two groups, with **Copy** and **Share** buttons and one plain explanation; the owner must tick "I have written down or saved my recovery code" before Continue logs them in. The same view (`RecoveryCodeView`) is used after Forgot password and in Settings → Recovery code.
 2. **Log in**: username and password. Wrong credentials show a red error and stay on the screen. No "Create account" link. A **Forgot password?** button opens a screen where the owner enters their recovery code and a new password twice; the used code is replaced and the new code is shown (same recovery code screen). Works with no internet.
 3. **Customers (Home)**: list of customer cards (photo or initials, name, balance, red "Overdue" tag when overdue). Search by name. Sort by name, biggest balance, or overdue first. Floating + button to add a customer. Empty state message when there are no customers. Settings button in the header.
 4. **Add / edit customer**: name (required), address (required), photo (optional: Take photo or Choose from gallery). Photo can also be added or changed later from the profile.

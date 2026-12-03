@@ -2,13 +2,13 @@
 // forgotten password on the Log in screen). Protected by the current
 // password. The old code stops working as soon as a new one is made.
 
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import AppButton from '@/components/AppButton';
 import FormField from '@/components/FormField';
-import RecoveryCodeCard from '@/components/RecoveryCodeCard';
+import RecoveryCodeView from '@/components/RecoveryCodeView';
 import Screen from '@/components/Screen';
 import { useAuth } from '@/lib/AuthContext';
 import { colors, fontSize } from '@/lib/theme';
@@ -46,10 +46,13 @@ export default function RecoveryCodeSettingsScreen() {
     <Screen scroll>
       <Stack.Screen options={{ title: 'Recovery code' }} />
       {newCode ? (
-        <>
-          <RecoveryCodeCard code={newCode} />
-          <Text style={styles.warning}>Your old recovery code no longer works.</Text>
-        </>
+        // The same recovery code view as after Sign up; Continue goes
+        // back to the Settings menu.
+        <RecoveryCodeView
+          code={newCode}
+          note="Your old recovery code no longer works."
+          onContinue={() => router.back()}
+        />
       ) : (
         <>
           <Text style={styles.text}>
@@ -82,10 +85,5 @@ const styles = StyleSheet.create({
   text: {
     fontSize: fontSize.body,
     color: colors.textMuted,
-  },
-  warning: {
-    fontSize: fontSize.body,
-    fontWeight: '600',
-    color: colors.danger,
   },
 });

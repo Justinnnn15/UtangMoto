@@ -3,15 +3,12 @@
 // After a successful sign-up the layout's Stack.Protected rules move the
 // owner on to their recovery code, and then to Customers.
 
-import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
 
 import AppButton from '@/components/AppButton';
+import AuthLayout from '@/components/AuthLayout';
 import FormField from '@/components/FormField';
-import Screen from '@/components/Screen';
 import { useAuth } from '@/lib/AuthContext';
-import { colors, fontSize } from '@/lib/theme';
 import { hasNoErrors, validateSignUp, type FormErrors, type SignUpInput } from '@/lib/validation';
 
 export default function SignUpScreen() {
@@ -42,10 +39,16 @@ export default function SignUpScreen() {
   }
 
   return (
-    <Screen scroll>
-      <Stack.Screen options={{ title: 'Sign up' }} />
-      <Text style={styles.intro}>Create the store owner account. You will use it to log in.</Text>
-
+    <AuthLayout
+      subtitle="Create your store account"
+      actions={
+        <AppButton
+          label={saving ? 'Creating account...' : 'Create account'}
+          onPress={handleSignUp}
+          disabled={saving}
+        />
+      }
+    >
       <FormField
         label="Store name"
         value={storeName}
@@ -85,19 +88,6 @@ export default function SignUpScreen() {
         returnKeyType="done"
         onSubmitEditing={handleSignUp}
       />
-
-      <AppButton
-        label={saving ? 'Creating account...' : 'Create account'}
-        onPress={handleSignUp}
-        disabled={saving}
-      />
-    </Screen>
+    </AuthLayout>
   );
 }
-
-const styles = StyleSheet.create({
-  intro: {
-    fontSize: fontSize.body,
-    color: colors.textMuted,
-  },
-});

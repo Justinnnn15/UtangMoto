@@ -12,7 +12,9 @@ type Props = {
   // "primary"   = filled green button for the main action on a screen.
   // "secondary" = green outline, for other actions.
   // "danger"    = red outline, for actions that delete something.
-  variant?: 'primary' | 'secondary' | 'danger';
+  // "link"      = green text with no box, for small extra actions such as
+  //               "Forgot password?" (still a full 48 dp tap area).
+  variant?: 'primary' | 'secondary' | 'danger' | 'link';
   disabled?: boolean;
 };
 
@@ -69,10 +71,12 @@ const buttonStyles = StyleSheet.create({
   primary: { backgroundColor: colors.primary },
   secondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary },
   danger: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.danger },
+  link: { backgroundColor: 'transparent' },
 });
 
 const labelStyles = StyleSheet.create({
   primary: { color: colors.onPrimary },
   secondary: { color: colors.primary },
   danger: { color: colors.danger },
+  link: { color: colors.primary, textDecorationLine: 'underline' },
 });
