@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    backgroundColor: colors.surface,
+    backgroundColor: 'transparent', // same paper as the screen; the border shows the box
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.box,

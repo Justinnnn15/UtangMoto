@@ -2,7 +2,7 @@
 //
 //   [icon] UtangMoto
 //          subtitle
-//   ┌ card with the fields ┐
+//   the fields
 //   [ main button, full width ]
 //   secondary links
 //
@@ -23,12 +23,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, fontSize, radius, spacing } from '@/lib/theme';
+import { colors, fontSize, spacing } from '@/lib/theme';
 
 type Props = {
   subtitle: string; // e.g. 'Welcome back'
-  children: ReactNode; // the form fields, shown inside the card
-  actions: ReactNode; // the main button and links, under the card
+  children: ReactNode; // the form fields
+  actions: ReactNode; // the main button and links, under the fields
 };
 
 // Content never gets wider than this on tablets, so the fields don't
@@ -65,7 +65,7 @@ export default function AuthLayout({ subtitle, children, actions }: Props) {
               </View>
             </View>
 
-            <View style={styles.card}>{children}</View>
+            <View style={styles.fields}>{children}</View>
 
             <View style={styles.actions}>{actions}</View>
           </View>
@@ -116,13 +116,9 @@ const styles = StyleSheet.create({
     fontSize: fontSize.body,
     color: colors.textMuted,
   },
-  card: {
+  // The fields sit straight on the page: no extra box around them.
+  fields: {
     gap: spacing.md,
-    padding: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.box,
-    borderWidth: 1,
-    borderColor: colors.rule,
   },
   actions: {
     gap: spacing.sm,

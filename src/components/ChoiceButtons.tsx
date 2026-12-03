@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.box,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
+    backgroundColor: 'transparent', // same paper as the screen; the border shows the box
   },
   optionSelected: {
     borderColor: colors.primary,

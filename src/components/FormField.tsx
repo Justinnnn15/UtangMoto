@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'stretch', // multi-line notes fill the box's full height
     minHeight: MIN_TAP_SIZE,
-    backgroundColor: colors.surface,
+    backgroundColor: 'transparent', // same paper as the screen; the border shows the box
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.box,
